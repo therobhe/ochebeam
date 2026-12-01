@@ -40,6 +40,7 @@ describe('standings.compute — Pflicht-Testfall (Spec 13)', () => {
       legsAgainst: 9,
       legDiff: 2,
       points: 3,
+      average: null, // Fixture ohne Würfe
     });
   });
 
@@ -96,5 +97,46 @@ describe('standings.compute — weitere Regeln', () => {
     const table = compute(players, [finished('m1', 'a', 'b', 2, 1), finished('m2', 'b', 'c', 2, 2)]);
     const pts = Object.fromEntries(table.map((r) => [r.playerId, r.points]));
     assert.deepEqual(pts, { a: 2, b: 1, c: 1 });
+  });
+});
+
+describe('standings.compute — Turnier-Average', () => {
+  const m = (id, a, b, status, pA, dA, pB, dB) => ({
+    id, playerAId: a, playerBId: b, status, legsWonA: 0, legsWonB: 0,
+    pointsScoredA: pA, dartsThrownA: dA, pointsScoredB: pB, dartsThrownB: dB,
+  });
+
+  test('über alle Partien eines Spielers, egal ob als Spieler A oder B', () => {
+    const table = compute(players, [
+      m('m1', 'a', 'b', 'finished', 300, 9, 150, 9), // A: 300/9, B: 150/9
+      m('m2', 'c', 'a', 'finished', 60, 3, 200, 6), //  A: 200/6, C: 60/3
+    ]);
+    const avg = Object.fromEntries(table.map((r) => [r.playerId, r.average]));
+    assert.equal(avg.a, 100); // (300 + 200) / 15 × 3
+    assert.equal(avg.b, 50);
+    assert.equal(avg.c, 60);
+  });
+
+  test('zählt die laufende Partie mit, Punkte/Legs aber nicht', () => {
+    const table = compute(players, [m('m1', 'a', 'b', 'live', 180, 3, 0, 3)]);
+    const a = table.find((r) => r.playerId === 'a');
+    assert.equal(a.average, 180);
+    assert.equal(a.played, 0);
+    assert.equal(a.points, 0);
+  });
+
+  test('ohne geworfene Darts → null; Sortierung bleibt Punkte → legDiff → Name', () => {
+    const table = compute(players, [
+      m('m1', 'a', 'b', 'finished', 100, 30, 501, 9),
+      { ...m('m2', 'a', 'c', 'pending', 0, 0, 0, 0) },
+    ]);
+    assert.equal(table.find((r) => r.playerId === 'c').average, null);
+    // B hat den viel höheren Average, aber Gleichstand bei Punkten/legDiff → Name entscheidet
+    assert.deepEqual(table.map((r) => r.name), ['A', 'B', 'C']);
+  });
+
+  test('keine internen Hilfsfelder in der Zeile', () => {
+    const row = compute(players, [m('m1', 'a', 'b', 'live', 60, 3, 0, 3)])[0];
+    assert.deepEqual(Object.keys(row).filter((k) => k.startsWith('_')), []);
   });
 });

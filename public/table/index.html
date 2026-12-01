@@ -27,8 +27,8 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 /* Tabelle */
 .standings th{font-size:2vh;padding:1.3vh 2vw}
 .standings td{font-size:var(--fs,4vh);line-height:1.2;padding:.3em 2vw}
-.standings .pos{width:12%}
-.standings .num{width:18%}
+.standings .pos{width:10%}
+.standings .num{width:15%}
 .standings td.pos,.standings td.pts{font-size:calc(var(--fs,4vh) * 1.2)}
 
 /* Spiele nach Runden: Überschrift „Runde X", Runden durch <hr> getrennt. Bei vielen
@@ -49,11 +49,13 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
   .col{flex:none}
   .col-matches{margin-left:0;margin-top:2rem}
   .title{font-size:2.2rem;margin-bottom:1rem}
-  .standings th{font-size:.8rem;padding:.6rem .9rem}
-  .standings td{font-size:1.05rem;padding:.6rem .9rem}
+  .standings th{font-size:.8rem;padding:.6rem .55rem}
+  .standings td{font-size:1.05rem;padding:.6rem .55rem}
+  .standings th:first-child,.standings td:first-child{padding-left:.9rem}
+  .standings th:last-child,.standings td:last-child{padding-right:.9rem}
   .standings td.pos,.standings td.pts{font-size:1.3rem}
-  .standings .pos{width:3.5rem}
-  .standings .num{width:4.5rem}
+  .standings .pos{width:2.8rem}
+  .standings .num{width:3.6rem}
   .matches{font-size:1rem;-webkit-column-count:1;column-count:1}
   .wait{font-size:1.6rem;padding:3rem 1rem}
 }
@@ -75,6 +77,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
             <tr>
               <th scope="col" class="pos">Pos.</th>
               <th scope="col">Spieler</th>
+              <th scope="col" class="num" title="Turnier-Average (3 Darts) über alle bisherigen Aufnahmen">AVG</th>
               <th scope="col" class="num" title="Leg-Differenz über alle Partien">Legs</th>
               <th scope="col" class="num">Punkte</th>
             </tr>

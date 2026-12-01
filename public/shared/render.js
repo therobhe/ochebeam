@@ -73,7 +73,7 @@
   }
 
   /**
-   * standings → [{ place, playerId, name, legDiff, points }] in Tabellen-Reihenfolge.
+   * standings → [{ place, playerId, name, average, legDiff, points }] in Tabellen-Reihenfolge.
    * Gleiche Punkte + gleiche legDiff = gleicher Platz (z. B. 1, 1, 3).
    */
   function places(standings) {
@@ -86,6 +86,7 @@
         place: shared ? result[i - 1].place : i + 1,
         playerId: row.playerId,
         name: row.name,
+        average: row.average === undefined ? null : row.average,
         legDiff: row.legDiff,
         points: row.points,
       });
@@ -179,7 +180,7 @@
   }
 
   /**
-   * Tabellenzeilen (Pos., Spieler, Legs = Leg-Differenz, Punkte) in ein <tbody>
+   * Tabellenzeilen (Pos., Spieler, AVG = Turnier-Average, Legs = Leg-Differenz, Punkte) in ein <tbody>
    * rendern — gemeinsam für /control und /table. Stil: .standings in styles.css.
    */
   function renderStandingsRows(tbody, standings) {
@@ -189,6 +190,7 @@
       [
         ['pos', entry.place],
         ['player', entry.name],
+        ['num avg', entry.average === null ? '–' : formatAverage(entry.average)],
         ['num legs', formatLegDiff(entry.legDiff)],
         ['num pts', entry.points],
       ].forEach(function (cell) {

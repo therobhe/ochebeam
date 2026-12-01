@@ -102,7 +102,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 - **Anwurf:** Leg 1 wird gewählt, danach wird strikt abgewechselt, unabhängig davon, wer das Leg gewonnen hat.
 - **3-Dart-Average:** über die ganze Partie, `Punkte ÷ Darts × 3`.
 - **Checkout-Vorschlag:** erscheint, sobald ein Spieler mit höchstens 3 Darts auschecken kann, unter Beachtung seiner Out-Regel. Weniger Darts gehen vor, dann der höchste erste Dart.
-- **Tabelle:** Sieg 2, Remis 1, Niederlage 0 Punkte. Sortiert nach Punkten, dann Leg-Differenz, dann Name. Gleiche Punkte und gleiche Leg-Differenz teilen sich den Platz.
+- **Tabelle:** Sieg 2, Remis 1, Niederlage 0 Punkte. Sortiert nach Punkten, dann Leg-Differenz, dann Name. Gleiche Punkte und gleiche Leg-Differenz teilen sich den Platz. Die Spalte **AVG** zeigt den Turnier-Average eines Spielers über alle bisher geworfenen Aufnahmen, inklusive der laufenden Partie; er fließt nicht in die Sortierung ein.
 
 ## Neues Turnier
 
@@ -177,7 +177,7 @@ Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=disp
 | `CONFIRM_CHECKOUT` | `{ matchId, dartsUsed }` | Turnier |
 | `UNDO` | `{ matchId }` | Turnier |
 
-Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen.
+Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Tabellenzeile enthält `standings[].average` (Turnier-Average, `null` ohne Würfe). Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen.
 
 ## Fehlerbehebung
 

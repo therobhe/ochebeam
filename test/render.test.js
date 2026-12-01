@@ -8,14 +8,20 @@ const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(new URL('../public/shared/render.js', import.meta.url), 'utf8'), sandbox);
 const { places, formatLegDiff } = sandbox.window.DartsRender;
 
-const row = (playerId, points, legDiff) => ({ playerId, name: playerId.toUpperCase(), points, legDiff });
+const row = (playerId, points, legDiff, average = null) => ({
+  playerId,
+  name: playerId.toUpperCase(),
+  points,
+  legDiff,
+  average,
+});
 
 describe('render.places', () => {
   test('liefert Platz, Spieler, legDiff und Punkte in Tabellen-Reihenfolge', () => {
-    assert.deepEqual(JSON.parse(JSON.stringify(places([row('c', 3, 4), row('a', 3, 2), row('b', 0, -6)]))), [
-      { place: 1, playerId: 'c', name: 'C', legDiff: 4, points: 3 },
-      { place: 2, playerId: 'a', name: 'A', legDiff: 2, points: 3 },
-      { place: 3, playerId: 'b', name: 'B', legDiff: -6, points: 0 },
+    assert.deepEqual(JSON.parse(JSON.stringify(places([row('c', 3, 4, 61.25), row('a', 3, 2), row('b', 0, -6, 40)]))), [
+      { place: 1, playerId: 'c', name: 'C', average: 61.25, legDiff: 4, points: 3 },
+      { place: 2, playerId: 'a', name: 'A', average: null, legDiff: 2, points: 3 },
+      { place: 3, playerId: 'b', name: 'B', average: 40, legDiff: -6, points: 0 },
     ]);
   });
 

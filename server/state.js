@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { matchAverages } from './engine/tournament.js';
+import { compute as computeStandings } from './engine/standings.js';
 import { suggest } from './engine/checkout.js';
 
 /** name: Turniername, der auf allen Oberflächen erscheint (im Setup änderbar). */
@@ -40,7 +41,7 @@ function normalize(raw) {
   if (!valid) throw new Error('state.json hat kein gültiges TournamentState-Format.');
 
   const initial = createInitialState();
-  return {
+  const state = {
     ...initial,
     ...raw,
     config: { ...initial.config, ...raw.config },
@@ -51,8 +52,11 @@ function normalize(raw) {
       ...m,
       round: m.round ?? Math.floor(i / Math.max(1, Math.floor(raw.players.length / 2))) + 1,
     })),
-    standings: Array.isArray(raw.standings) ? raw.standings : [],
   };
+  // Tabelle ist abgeleitet (Spec 7) — beim Laden neu berechnen statt der gespeicherten Kopie zu
+  // vertrauen; so bekommen auch ältere Spielstände neue Felder wie `average`.
+  state.standings = computeStandings(state.players, state.matches);
+  return state;
 }
 
 /**

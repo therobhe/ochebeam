@@ -24,6 +24,7 @@
 .standings .num { text-align: right; }
 .standings td.pos { font-family: "Anton", sans-serif; color: var(--green); }
 .standings td.player { font-weight: 700; }
+.standings td.avg { font-weight: 700; }
 .standings td.legs { color: var(--dim); font-weight: 700; }
 .standings td.pts { font-family: "Anton", sans-serif; }
 
