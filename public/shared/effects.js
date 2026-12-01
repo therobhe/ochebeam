@@ -1,5 +1,5 @@
 /*
- * Vollbild-Effekte der Anzeigen (/panasonic, /lounge).
+ * Vollbild-Effekte der Anzeigen (/livescore, /lounge).
  *
  *   DartsEffects.show180('Anna')   // 3 s pulsierendes 180-Overlay über allem
  *

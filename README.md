@@ -12,7 +12,7 @@ Der Server läuft auf einem Rechner (z. B. MacBook) und ist die einzige Quelle d
                              │ voller STATE per WebSocket
          ┌───────────────────┼─────────────────────┐
          ▼                   ▼                     ▼
-   /panasonic           /lounge                /table
+   /livescore           /lounge                /table
    Live-Score      Kamera + Score + Tabelle   Tabelle
                          ▲
                          └── Kamerabild direkt vom Handy (MJPEG)
@@ -23,11 +23,11 @@ Der Server läuft auf einem Rechner (z. B. MacBook) und ist die einzige Quelle d
 | URL | Zweck | Schreibt? |
 |---|---|---|
 | `/control` | **Steuerpult**: Turnier einrichten, Partien wählen, Aufnahmen eintragen, Undo | ✅ einzige Schreib-Oberfläche |
-| `/panasonic` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
+| `/livescore` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
 | `/lounge` | Kamerabild vollflächig, Scoreboard-Block, Tabelle als Laufband | — |
 | `/table` | Tabelle und Übersicht aller Spiele als eigene Seite (TV oder Handy) | — |
 
-Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/panasonic` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers.
+Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/livescore` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers.
 
 ## Schnellstart
 
@@ -43,7 +43,7 @@ Beim Start gibt der Server alle Adressen aus, inklusive der LAN-IP für die TVs:
 ```
 Darts-WM Server läuft auf Port 3000 (State: …/state.json)
   Control:   http://localhost:3000/control
-  Panasonic: http://192.168.178.45:3000/panasonic
+  Livescore: http://192.168.178.45:3000/livescore
   Lounge:    http://192.168.178.45:3000/lounge
   Tabelle:   http://192.168.178.45:3000/table
 ```
@@ -74,7 +74,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 
 1. **Server-Rechner:** Im Router eine feste LAN-IP reservieren (oder `<rechnername>.local` nutzen), damit die Lesezeichen auf den TVs gültig bleiben. Dann `npm start`.
 2. **Handy-Kamera:** Eine IP-Kamera-App starten, die einen MJPEG-Stream im LAN liefert, und deren URL als `cameraStreamUrl` eintragen. `config.json` wird nur beim Start gelesen: nach Änderungen den Server neu starten.
-3. **TVs:** `http://<server-ip>:3000/panasonic` bzw. `/lounge` einmal öffnen, als Startseite oder Lesezeichen speichern und im Vollbild- oder Kiosk-Modus anzeigen. Die Seiten sind in Viewport-Einheiten gebaut und overscan-sicher.
+3. **TVs:** `http://<server-ip>:3000/livescore` bzw. `/lounge` einmal öffnen, als Startseite oder Lesezeichen speichern und im Vollbild- oder Kiosk-Modus anzeigen. Die Seiten sind in Viewport-Einheiten gebaut und overscan-sicher.
 4. **Internet:** Die Schriften (Anton, Hanken Grotesk) kommen von Google Fonts. Ohne Internet funktioniert alles, sieht aber mit Systemschriften anders aus.
 
 ## Bedienung des Steuerpults
@@ -146,7 +146,7 @@ server/
     tournament.js     Paarungen, Leg-/Match-Ablauf, Finish-Abfrage, Undo
 public/
   control/            Steuerpult
-  panasonic/          Live-Score
+  livescore/          Live-Score
   lounge/             Kamera + Score + Tabellen-Laufband
   table/              Standalone-Tabelle
   shared/             ws-client.js, render.js, effects.js, styles.css

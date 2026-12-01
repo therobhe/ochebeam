@@ -1,5 +1,5 @@
 /*
- * /panasonic — read-only Live-Score der aktiven Partie (Spec 9.2).
+ * /livescore — read-only Live-Score der aktiven Partie (Spec 9.2).
  * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
  */
 (function () {

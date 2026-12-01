@@ -170,7 +170,7 @@ async function main() {
   console.log(`Darts-WM Server läuft auf Port ${port} (State: ${stateFile})`);
   console.log(`  Control:   http://localhost:${port}/control`);
   for (const ip of lanAddresses()) {
-    console.log(`  Panasonic: http://${ip}:${port}/panasonic`);
+    console.log(`  Livescore: http://${ip}:${port}/livescore`);
     console.log(`  Lounge:    http://${ip}:${port}/lounge`);
     console.log(`  Tabelle:   http://${ip}:${port}/table`);
   }
