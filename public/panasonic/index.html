@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Panasonic (Live-Score)</title>
+<title>Darts WM — Live-Score</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -14,7 +14,6 @@ html,body{height:100%}
 body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:2.6vh 3vw;color:var(--dim);font-size:1.9vh}
 .top .t{font-weight:700;color:var(--chalk)}
-.top .g{margin-left:1.2vw}
 .board{flex:1;display:grid;grid-template-columns:1fr 1px 1fr}
 .divider{background:var(--line)}
 .side{display:flex;flex-direction:column;min-width:0}
@@ -42,7 +41,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 </head>
 <body>
 <div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
-<div class="top"><span><span class="t">Darts WM</span><span class="g">Gruppenphase</span></span><span id="info"></span></div>
+<div class="top"><span class="t" id="tournamentName">Darts WM</span><span id="info"></span></div><!-- bind: config.name -->
 
 <div class="wait" id="wait">Warte auf Partie</div>
 

@@ -37,7 +37,7 @@ describe('state', () => {
   test('Initialzustand entspricht Spec 7', () => {
     assert.deepEqual(createInitialState(), {
       phase: 'setup',
-      config: { startScore: 501, legsPerMatch: 10 },
+      config: { name: 'Darts WM', startScore: 501, legsPerMatch: 10 },
       players: [],
       matches: [],
       activeMatchId: null,
@@ -133,9 +133,34 @@ describe('commands — Setup', () => {
 
   test('SETUP_TOURNAMENT setzt Config und validiert', () => {
     const s = run(createInitialState(), ['SETUP_TOURNAMENT', { startScore: 301, legsPerMatch: 4 }]);
-    assert.deepEqual(s.config, { startScore: 301, legsPerMatch: 4 });
+    assert.deepEqual(s.config, { name: 'Darts WM', startScore: 301, legsPerMatch: 4 });
     rejects(s, 'SETUP_TOURNAMENT', { startScore: 401, legsPerMatch: 4 });
     rejects(s, 'SETUP_TOURNAMENT', { startScore: 501, legsPerMatch: 0 });
+  });
+
+  test('SETUP_TOURNAMENT setzt den Turniernamen (Default „Darts WM")', () => {
+    let s = run(createInitialState(), ['SETUP_TOURNAMENT', { name: '  Ochecast   Cup 2026 ' }]);
+    assert.deepEqual(s.config, { name: 'Ochecast Cup 2026', startScore: 501, legsPerMatch: 10 });
+
+    s = run(s, ['SETUP_TOURNAMENT', { legsPerMatch: 4 }]); // andere Felder lassen den Namen stehen
+    assert.equal(s.config.name, 'Ochecast Cup 2026');
+
+    assert.equal(run(s, ['SETUP_TOURNAMENT', { name: '   ' }]).config.name, 'Darts WM'); // leer → Default
+    rejects(s, 'SETUP_TOURNAMENT', { name: 'x'.repeat(41) });
+    rejects(s, 'SETUP_TOURNAMENT', { name: 42 });
+
+    const started = run(s, ['ADD_PLAYER', { name: 'A' }], ['ADD_PLAYER', { name: 'B' }], ['START_TOURNAMENT', {}]);
+    rejects(started, 'SETUP_TOURNAMENT', { name: 'Anderer Name' }); // nach dem Start fest
+  });
+
+  test('load: älterer Spielstand ohne Turniernamen bekommt „Darts WM"', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
+    const file = path.join(dir, 'state.json');
+    const old = setupThree();
+    old.config = { startScore: 301, legsPerMatch: 4 }; // Stand vor Einführung von name
+    saveState(file, old);
+    assert.deepEqual(loadState(file).config, { name: 'Darts WM', startScore: 301, legsPerMatch: 4 });
+    fs.rmSync(dir, { recursive: true });
   });
 
   test('ADD_PLAYER legt Spieler mit kurzer ID an', () => {

@@ -83,6 +83,9 @@
 
   function render(state) {
     lastState = state;
+    R.setText($('tournamentName'), R.tournamentName(state));
+    R.setTitle(state, 'Tabelle');
+
     var running = state.phase === 'running';
 
     // Erst nach Turnierstart: vorher gibt es weder Paarungen noch Ergebnisse.

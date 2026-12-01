@@ -16,7 +16,6 @@ html,body{height:100%}
 body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:2.6vh 3vw;color:var(--dim);font-size:1.9vh}
 .top .t{font-weight:700;color:var(--chalk)}
-.top .g{margin-left:1.2vw}
 
 .wrap{flex:1;min-height:0;display:flex;padding:0 3vw 4vh}
 .col{display:flex;flex-direction:column;min-width:0}
@@ -62,7 +61,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 </head>
 <body>
 <div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
-<div class="top"><span><span class="t">Darts WM</span><span class="g">Gruppenphase</span></span><span id="info"></span></div>
+<div class="top"><span class="t" id="tournamentName">Darts WM</span><span id="info"></span></div><!-- bind: config.name -->
 
 <div class="wait" id="wait">Warte auf Turnierstart</div>
 

@@ -13,6 +13,19 @@
     return null;
   }
 
+  var DEFAULT_TOURNAMENT_NAME = 'Darts WM';
+
+  /** Turniername aus dem Setup (config.name), Default „Darts WM". */
+  function tournamentName(state) {
+    return (state.config && state.config.name) || DEFAULT_TOURNAMENT_NAME;
+  }
+
+  /** Browser-Tab-Titel: „<Turniername> — <Seite>". */
+  function setTitle(state, page) {
+    var title = tournamentName(state) + ' — ' + page;
+    if (document.title !== title) document.title = title;
+  }
+
   function activeMatch(state) {
     return state.activeMatchId ? findById(state.matches, state.activeMatchId) : null;
   }
@@ -260,6 +273,8 @@
 
   global.DartsRender = {
     create180Detector: create180Detector,
+    tournamentName: tournamentName,
+    setTitle: setTitle,
     activeMatch: activeMatch,
     playerName: playerName,
     sideView: sideView,

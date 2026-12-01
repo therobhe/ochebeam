@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { matchAverages } from './engine/tournament.js';
 import { suggest } from './engine/checkout.js';
 
-export const DEFAULT_CONFIG = Object.freeze({ startScore: 501, legsPerMatch: 10 });
+/** name: Turniername, der auf allen Oberflächen erscheint (im Setup änderbar). */
+export const DEFAULT_CONFIG = Object.freeze({ name: 'Darts WM', startScore: 501, legsPerMatch: 10 });
 
 export function createInitialState() {
   return {

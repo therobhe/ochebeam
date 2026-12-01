@@ -60,6 +60,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .text{font-family:inherit;font-size:1.05rem;padding:.55rem .8rem;border:2px solid var(--line);border-radius:10px;background:var(--head);color:var(--chalk)}
 .text:focus{outline:none;border-color:var(--red)}
 .text.num{width:6rem;text-align:center}
+.text.wide{width:100%;max-width:28rem;display:block;margin-bottom:.35rem}
 .row{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
 .row .text.grow{flex:1;min-width:12rem}
 .check{display:flex;align-items:center;gap:.45rem;color:var(--dim);cursor:pointer;white-space:nowrap}

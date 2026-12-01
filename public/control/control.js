@@ -58,6 +58,7 @@
   function onState(next) {
     state = next;
     if (awaiting === 'visit') $('sumInput').value = '';
+    if (awaiting === 'name') $('nameInput').value = next.config.name;
     if (awaiting === 'add') {
       $('newName').value = '';
       $('newName').focus();
@@ -78,6 +79,8 @@
 
   function render() {
     var running = state.phase === 'running';
+    R.setText($('tournamentName'), R.tournamentName(state));
+    R.setTitle(state, 'Steuerpult');
     $('setupView').hidden = running;
     $('runningView').hidden = !running;
     if (running) renderRunning();
@@ -95,6 +98,7 @@
       buttons[i].classList.toggle('on', Number(buttons[i].getAttribute('data-score')) === config.startScore);
     }
     if (document.activeElement !== $('legsInput')) $('legsInput').value = config.legsPerMatch;
+    if (document.activeElement !== $('nameInput')) $('nameInput').value = config.name;
 
     renderPlayerList();
 
@@ -169,6 +173,14 @@
   $('scoreButtons').addEventListener('click', function (event) {
     var score = event.target.getAttribute('data-score');
     if (score) send('SETUP_TOURNAMENT', { startScore: Number(score) });
+  });
+
+  // Turniername: speichern beim Verlassen des Felds oder mit Enter
+  $('nameInput').addEventListener('change', function () {
+    if (send('SETUP_TOURNAMENT', { name: this.value })) awaiting = 'name';
+  });
+  $('nameInput').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') this.blur();
   });
 
   $('legsInput').addEventListener('change', function () {
@@ -246,7 +258,7 @@
 
   function renderRunning() {
     var config = state.config;
-    R.setText($('phaseInfo'), 'Gruppenphase, ' + config.startScore + ', ' + config.legsPerMatch + ' Legs');
+    R.setText($('phaseInfo'), config.startScore + ', ' + config.legsPerMatch + ' Legs');
     renderMatchList();
     renderMatch();
     renderStandings();

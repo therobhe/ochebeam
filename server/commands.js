@@ -15,9 +15,10 @@ import {
   undo,
 } from './engine/tournament.js';
 import { compute as computeStandings } from './engine/standings.js';
-import { newId } from './state.js';
+import { newId, DEFAULT_CONFIG } from './state.js';
 
 const MAX_NAME_LENGTH = 30;
+const MAX_TOURNAMENT_NAME_LENGTH = 40;
 
 // ---------------------------------------------------------------------------
 // Helfer
@@ -68,6 +69,16 @@ function cleanName(name, state, ignoreId = null) {
   return trimmed;
 }
 
+/** Turniername: getrimmt; leer → Standardname („Darts WM"). */
+function cleanTournamentName(name) {
+  if (typeof name !== 'string') throw new EngineError('Der Turniername muss ein Text sein.');
+  const trimmed = name.trim().replace(/\s+/g, ' ');
+  if (trimmed.length > MAX_TOURNAMENT_NAME_LENGTH) {
+    throw new EngineError(`Der Turniername darf höchstens ${MAX_TOURNAMENT_NAME_LENGTH} Zeichen haben.`);
+  }
+  return trimmed || DEFAULT_CONFIG.name;
+}
+
 function checkDoubleOut(doubleOut) {
   if (typeof doubleOut !== 'boolean') {
     throw new EngineError('doubleOut muss true oder false sein.');
@@ -80,9 +91,10 @@ function checkDoubleOut(doubleOut) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
-  SETUP_TOURNAMENT(state, { startScore, legsPerMatch }) {
+  SETUP_TOURNAMENT(state, { name, startScore, legsPerMatch }) {
     requirePhase(state, 'setup');
     const config = {
+      name: name === undefined ? state.config.name : cleanTournamentName(name),
       startScore: startScore ?? state.config.startScore,
       legsPerMatch: legsPerMatch ?? state.config.legsPerMatch,
     };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Steuerpult (control)</title>
+<title>Darts WM — Steuerpult</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,12 +12,17 @@
 </head>
 <body>
 <header>
-  <h1>Darts WM — Steuerpult</h1>
+  <h1><span id="tournamentName">Darts WM</span> — Steuerpult</h1><!-- bind: config.name -->
   <span class="phase"><span id="phaseInfo">Verbinde …</span><span class="conn bad" id="conn">● getrennt</span></span>
 </header>
 
 <!-- ============================ SETUP (Spec 9.1) ============================ -->
 <section class="card" id="setupView" hidden>
+  <div class="field">
+    <div class="ptitle">Turniername</div>
+    <input class="text wide" id="nameInput" maxlength="40" placeholder="Darts WM" autocomplete="off" aria-label="Turniername">
+    <div class="hint">Erscheint auf allen Anzeigen. Leer lassen für „Darts WM".</div>
+  </div>
   <div class="field">
     <div class="ptitle">Startscore</div>
     <div class="seg" id="scoreButtons">

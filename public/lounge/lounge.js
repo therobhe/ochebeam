@@ -134,6 +134,9 @@
   var detect180 = R.create180Detector();
 
   function render(state) {
+    R.setText(document.getElementById('sbFoot'), R.tournamentName(state));
+    R.setTitle(state, 'Lounge');
+
     var thrower = detect180.check(state);
     if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));
     renderScoreboard(state);

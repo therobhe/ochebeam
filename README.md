@@ -80,6 +80,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 ## Bedienung des Steuerpults
 
 **Setup**
+- **Turniername** eingeben. Er erscheint auf allen Anzeigen und im Browser-Tab; leer lassen für „Darts WM".
 - Startscore wählen (**501 / 301 / 170**) und **Legs pro Partie** festlegen.
 - Spieler hinzufügen. **Double-Out** ist pro Spieler einstellbar, Standard ist Single-Out. Spieler lassen sich umbenennen oder entfernen.
 - **Turnier starten** erzeugt alle Paarungen, aufgeteilt in Runden, in denen jeder höchstens einmal spielt. Danach sind Spieler und Einstellungen fest.
@@ -165,7 +166,7 @@ Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=disp
 
 | Befehl | Payload | Phase |
 |---|---|---|
-| `SETUP_TOURNAMENT` | `{ startScore?, legsPerMatch? }` | Setup |
+| `SETUP_TOURNAMENT` | `{ name?, startScore?, legsPerMatch? }` | Setup |
 | `ADD_PLAYER` | `{ name, doubleOut? }` | Setup |
 | `EDIT_PLAYER` | `{ playerId, name?, doubleOut? }` | Setup |
 | `REMOVE_PLAYER` | `{ playerId }` | Setup |

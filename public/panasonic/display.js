@@ -27,6 +27,9 @@
   var detect180 = R.create180Detector();
 
   function render(state) {
+    R.setText(document.getElementById('tournamentName'), R.tournamentName(state));
+    R.setTitle(state, 'Live-Score');
+
     var thrower = detect180.check(state);
     if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));
 
