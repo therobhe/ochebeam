@@ -1,8 +1,8 @@
-# Darts WM — ochecast
+# ochecast
 
 Selbstgehostete Web-App für ein Darts-Turnier im Heimnetz: **X01, jeder gegen jeden**, mit Scoring-Engine, Tabelle und Live-Anzeigen auf mehreren Fernsehern.
 
-Der Server läuft auf einem Rechner (z. B. MacBook) und ist die einzige Quelle der Wahrheit. TVs, Handys und Laptops sind reine Browser-Clients und bekommen jeden Spielstand sofort per WebSocket. Keine Cloud, kein Konto, keine Bezahldienste: nur Node.js mit `express` und `ws`.
+Der Server läuft auf einem Rechner. TVs, Handys und Laptops sind reine Browser-Clients und bekommen jeden Spielstand sofort per WebSocket. Keine Cloud, kein Konto, keine Bezahldienste: nur Node.js mit `express` und `ws`.
 
 ```
              ┌──────────────── Rechner (Server) ────────────────┐
@@ -43,9 +43,9 @@ Beim Start gibt der Server alle Adressen aus, inklusive der LAN-IP für die TVs:
 ```
 Darts-WM Server läuft auf Port 3000 (State: …/state.json)
   Control:   http://localhost:3000/control
-  Panasonic: http://192.168.178.45:3000/panasonic
-  Lounge:    http://192.168.178.45:3000/lounge
-  Tabelle:   http://192.168.178.45:3000/table
+  Panasonic: <server-ip>:3000/panasonic
+  Lounge:    <server-ip>/lounge
+  Tabelle:   <server-ip>/table
 ```
 
 > **Wichtig:** Das Steuerpult auf dem Server-Rechner über **`localhost`** öffnen. Befehle werden aus Sicherheitsgründen nur von dort angenommen (siehe [Konfiguration](#konfiguration)).
