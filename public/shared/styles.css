@@ -27,6 +27,23 @@
 .standings td.legs { color: var(--dim); font-weight: 700; }
 .standings td.pts { font-family: "Anton", sans-serif; }
 
+/* Partienliste — /control und /table (aus dem Steuerpult-Template). Maße in em,
+   die Seite setzt nur font-size. Abstand per margin statt Flex-`gap` (ältere TV-Browser). */
+.matches { list-style: none; }
+.matches li {
+  background: var(--panel); border: 1px solid var(--line); border-left: 4px solid transparent;
+  border-radius: .5em; padding: .7em .9em;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.matches li + li { margin-top: .45em; }
+.matches .mn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: .8em; }
+.matches .st { flex: none; white-space: nowrap; font-size: .82em; color: var(--dim); }
+.matches li.live { border-left-color: var(--red); }
+.matches li.live .st { color: var(--red); font-weight: 700; }
+/* sel = Partie, die gerade auf den Anzeigen läuft */
+.matches li.sel { background: var(--head); border-color: var(--chalk); border-left-color: var(--chalk); }
+.matches li.sel.live { border-left-color: var(--red); }
+
 /* 180-Vollbild-Effekt (effects.js): 3 Pulse à 1 s = 3 s, liegt über Kamera und Score */
 .max180 {
   /* bewusst kein `inset: 0` — ältere TV-Browser kennen es nicht (Overlay wäre nur ein Kasten oben links) */

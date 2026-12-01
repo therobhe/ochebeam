@@ -87,6 +87,35 @@
     return '0';
   }
 
+  var STATUS_LABEL = { pending: 'offen', live: 'live', finished: 'fertig' };
+
+  /**
+   * Übersicht aller Partien in ein <ul class="matches"> rendern — gemeinsam für
+   * /control (anklickbar, focusable = true) und /table (nur Anzeige).
+   * live = rote Kante, sel = Partie, die gerade auf den Anzeigen läuft.
+   */
+  function renderMatchList(list, state, focusable) {
+    list.textContent = '';
+    state.matches.forEach(function (match) {
+      var li = document.createElement('li');
+      li.setAttribute('data-id', match.id);
+      if (focusable) li.tabIndex = 0;
+      if (match.status === 'live') li.classList.add('live');
+      if (match.id === state.activeMatchId) li.classList.add('sel');
+
+      var names = document.createElement('span');
+      names.className = 'mn';
+      names.textContent = playerName(state, match.playerAId) + ' – ' + playerName(state, match.playerBId);
+      var status = document.createElement('span');
+      status.className = 'st';
+      status.textContent =
+        STATUS_LABEL[match.status] + (match.status === 'pending' ? '' : ' ' + match.legsWonA + ':' + match.legsWonB);
+      li.appendChild(names);
+      li.appendChild(status);
+      list.appendChild(li);
+    });
+  }
+
   /**
    * Tabellenzeilen (Pos., Spieler, Legs = Leg-Differenz, Punkte) in ein <tbody>
    * rendern — gemeinsam für /control und /table. Stil: .standings in styles.css.
@@ -190,6 +219,7 @@
     places: places,
     formatLegDiff: formatLegDiff,
     renderStandingsRows: renderStandingsRows,
+    renderMatchList: renderMatchList,
     setText: setText,
     renderCheckout: renderCheckout,
   };

@@ -5,11 +5,9 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .phase{color:var(--dim);font-weight:500}
 .wrap{display:grid;grid-template-columns:280px 1fr;gap:1.6rem;align-items:start}
 .ptitle{color:var(--dim);font-weight:700;margin-bottom:.7rem}
-.matches{list-style:none;display:flex;flex-direction:column;gap:.45rem}
-.matches li{background:var(--panel);border:1px solid var(--line);border-left:4px solid transparent;border-radius:8px;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
-.matches li.live{border-left-color:var(--red)}
-.matches .st{font-size:.82rem;color:var(--dim)}
-.matches li.live .st{color:var(--red);font-weight:700}
+/* Partienliste: Stil in shared/styles.css (.matches), hier nur Größe + Klickbarkeit */
+.matches{font-size:1rem}
+.matches li{cursor:pointer}
 .setup{margin-top:1rem;color:var(--dim);font-size:.85rem}
 .match{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.4rem}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
@@ -47,8 +45,6 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .btn.big{padding:.8rem 1.8rem}
 
 /* aktive Partie (die die Anzeigen zeigen) */
-.matches li.sel{background:var(--head);border-color:var(--chalk);border-left-color:var(--chalk)}
-.matches li.sel.live{border-left-color:var(--red)}
 .matches li:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 
 /* Setup */

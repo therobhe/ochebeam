@@ -244,8 +244,6 @@
 
   // =================================================================== RUNNING
 
-  var STATUS_LABEL = { pending: 'offen', live: 'live', finished: 'fertig' };
-
   function renderRunning() {
     var config = state.config;
     R.setText($('phaseInfo'), 'Gruppenphase, ' + config.startScore + ', ' + config.legsPerMatch + ' Legs');
@@ -260,25 +258,7 @@
   }
 
   function renderMatchList() {
-    var list = $('matchList');
-    list.textContent = '';
-    state.matches.forEach(function (match) {
-      var li = document.createElement('li');
-      li.setAttribute('data-id', match.id);
-      li.tabIndex = 0;
-      if (match.status === 'live') li.classList.add('live');
-      if (match.id === state.activeMatchId) li.classList.add('sel');
-
-      var names = document.createElement('span');
-      names.textContent = R.playerName(state, match.playerAId) + ' – ' + R.playerName(state, match.playerBId);
-      var status = document.createElement('span');
-      status.className = 'st';
-      status.textContent =
-        STATUS_LABEL[match.status] + (match.status === 'pending' ? '' : ' ' + match.legsWonA + ':' + match.legsWonB);
-      li.appendChild(names);
-      li.appendChild(status);
-      list.appendChild(li);
-    });
+    R.renderMatchList($('matchList'), state, true); // anklickbar → SET_ACTIVE_MATCH
 
     var finished = state.matches.filter(function (m) { return m.status === 'finished'; }).length;
     var doubleOut = state.players.filter(function (p) { return p.doubleOut; }).map(function (p) { return p.name; });
