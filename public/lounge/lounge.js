@@ -15,18 +15,30 @@
   function startCamera(url) {
     // Platzhalter aus config.json ("http://<handy-ip>:8080/video") ignorieren
     if (!url || url.indexOf('<') !== -1) return;
-    cam.onerror = function () {
-      cam.hidden = true;
-      liveBadge.hidden = true;
-      setTimeout(function () {
-        cam.hidden = false;
-        liveBadge.hidden = false;
-        cam.src = url + (url.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
-      }, CAMERA_RETRY_MS);
-    };
-    cam.hidden = false;
-    liveBadge.hidden = false;
-    cam.src = url;
+    load();
+
+    function load() {
+      cam.onerror = function () {
+        cam.hidden = true;
+        liveBadge.hidden = true;
+        setTimeout(retry, CAMERA_RETRY_MS);
+      };
+      cam.hidden = false;
+      liveBadge.hidden = false;
+      cam.src = url;
+    }
+
+    // Neuer Versuch mit frischem <img> und unveränderter URL: Keinen
+    // Cache-Buster anhängen — Kamera-Apps werten Query-Parameter oft als
+    // Einstellungsbefehl und liefern dann "OK" statt des Streams.
+    function retry() {
+      var fresh = cam.cloneNode(false);
+      fresh.removeAttribute('src');
+      cam.onerror = null;
+      cam.parentNode.replaceChild(fresh, cam);
+      cam = fresh;
+      load();
+    }
   }
 
   fetch('/api/config')

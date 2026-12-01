@@ -185,6 +185,6 @@ Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzei
 |---|---|
 | Steuerpult meldet „Nur /control auf dem Mac darf Befehle senden" | Über `http://localhost:<port>/control` öffnen, nicht über die LAN-IP. Oder `allowRemoteControl: true` setzen. |
 | TV zeigt „Keine Verbindung" | Server läuft? Gleiches WLAN? Stimmt die IP? Die Seite verbindet sich selbst neu, sobald der Server erreichbar ist. |
-| Kein Kamerabild in der Lounge | Läuft die Kamera-App? Stimmt `cameraStreamUrl`? Die URL im Browser des TVs direkt testen. Die Lounge versucht es alle 5 Sekunden erneut. |
+| Kein Kamerabild in der Lounge | Läuft die Kamera-App? Stimmt `cameraStreamUrl`? Sie muss direkt auf den MJPEG-Stream zeigen (z. B. `…/video/mjpeg`), nicht auf die Startseite der App. HTTPS mit selbstsigniertem Zertifikat blockiert der Browser ohne Meldung, also in der App auf HTTP umstellen. Die URL im Browser des TVs direkt testen. Die Lounge versucht es alle 5 Sekunden erneut. |
 | Port belegt | Anderen `port` in `config.json` eintragen oder `PORT=4000 npm start`. |
 | Schriften sehen anders aus | Kein Internetzugang für Google Fonts. Funktional ohne Auswirkung. |
