@@ -43,3 +43,17 @@ describe('render.formatLegDiff', () => {
     assert.equal(formatLegDiff(0), '0');
   });
 });
+
+describe('render.dartLabel', () => {
+  const { dartLabel } = sandbox.window.DartsRender;
+
+  test('D25 wird als „Bull" angezeigt', () => {
+    assert.equal(dartLabel('D25'), 'Bull');
+  });
+
+  test('alle anderen Felder bleiben in der Notation', () => {
+    for (const notation of ['T20', 'D20', 'S20', 'S25', 'D1', 'S1']) {
+      assert.equal(dartLabel(notation), notation);
+    }
+  });
+});

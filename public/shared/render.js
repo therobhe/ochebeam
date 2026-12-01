@@ -223,9 +223,19 @@
     for (var i = 0; i < checkout.length; i++) {
       if (i > 0) node.appendChild(document.createTextNode(' '));
       var dart = document.createElement(tagName || 'span');
-      dart.textContent = checkout[i];
+      dart.textContent = dartLabel(checkout[i]);
       node.appendChild(dart);
     }
+  }
+
+  /**
+   * Anzeigename eines Felds im Checkout-Vorschlag. Die Engine bleibt bei der
+   * kanonischen Notation (Spec 5, z. B. "D25"); angezeigt wird, wie man es am Board sagt.
+   */
+  var DART_LABELS = { D25: 'Bull' };
+
+  function dartLabel(notation) {
+    return DART_LABELS[notation] || notation;
   }
 
   /**
@@ -292,5 +302,6 @@
     groupByRound: groupByRound,
     setText: setText,
     renderCheckout: renderCheckout,
+    dartLabel: dartLabel,
   };
 })(window);
