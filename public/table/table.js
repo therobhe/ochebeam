@@ -60,9 +60,9 @@
   }
 
   /**
-   * Spaltenzahl und Schrift der Spiele-Übersicht wählen: die größte Schrift, bei der
-   * alles ohne Scrollen passt und kein Name abgeschnitten wird; bei Gleichstand
-   * weniger Spalten.
+   * Spaltenzahl (Runden fließen in --cols Spalten) und Schrift der Spiele-Übersicht
+   * wählen: die größte Schrift, bei der alles ohne Scrollen passt und kein Name
+   * abgeschnitten wird; bei Gleichstand weniger Spalten.
    */
   function fitMatches() {
     if (narrow.matches) {
@@ -111,7 +111,7 @@
     ]);
     if (key !== matchKey) {
       matchKey = key;
-      R.renderMatchList(matchList, state, false);
+      R.renderMatchList(matchList, state, { dividers: true }); // Runden mit Überschrift + <hr>
       fitMatches();
     }
   }

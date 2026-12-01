@@ -33,7 +33,9 @@ export function validateConfig(config) {
 /**
  * Jeder-gegen-jeden per Kreis-Methode (Berger-Tabelle): Jede Paarung genau
  * einmal, in Runden geordnet, damit niemand unnötig mehrfach hintereinander spielt.
- * @returns {{ playerAId: string, playerBId: string }[]}  C(n,2) Paarungen
+ * In jeder Runde spielt jeder höchstens einmal (bei ungerader Zahl hat einer frei).
+ * @returns {{ playerAId: string, playerBId: string, round: number }[]}
+ *          C(n,2) Paarungen, nach Runde (1-basiert) sortiert
  */
 export function roundRobin(players) {
   const ids = players.map((p) => p.id);
@@ -54,19 +56,23 @@ export function roundRobin(players) {
       if (a === BYE || b === BYE) continue;
       // Der fixe Spieler (ring[0]) wechselt rundenweise zwischen A und B.
       if (i === 0 && round % 2 === 1) [a, b] = [b, a];
-      pairs.push({ playerAId: a, playerBId: b });
+      pairs.push({ playerAId: a, playerBId: b, round: round + 1 });
     }
     ring.splice(1, 0, ring.pop()); // rotieren, ring[0] bleibt fix
   }
   return pairs;
 }
 
-/** Neues, noch nicht gestartetes Match (Datenmodell Spec 7). */
-export function createMatch(id, playerAId, playerBId) {
+/**
+ * Neues, noch nicht gestartetes Match (Datenmodell Spec 7).
+ * Ergänzung: `round` = Spielrunde aus roundRobin (1-basiert), für die Gruppierung der Anzeige.
+ */
+export function createMatch(id, playerAId, playerBId, round = null) {
   return {
     id,
     playerAId,
     playerBId,
+    round,
     status: 'pending',
     legsWonA: 0,
     legsWonB: 0,
@@ -82,7 +88,7 @@ export function createMatch(id, playerAId, playerBId) {
 
 /** Alle Matches des Turniers. `makeId(index)` liefert die Match-ID. */
 export function createMatches(players, makeId = (i) => `m${i + 1}`) {
-  return roundRobin(players).map((p, i) => createMatch(makeId(i), p.playerAId, p.playerBId));
+  return roundRobin(players).map((p, i) => createMatch(makeId(i), p.playerAId, p.playerBId, p.round));
 }
 
 // ---------------------------------------------------------------------------

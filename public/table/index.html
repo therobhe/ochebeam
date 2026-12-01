@@ -32,9 +32,12 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .standings .num{width:18%}
 .standings td.pos,.standings td.pts{font-size:calc(var(--fs,4vh) * 1.2)}
 
-/* Spiele: Raster mit --cols Spalten (Abstand per grid-gap, das kennen auch ältere TV-Browser) */
-.matches{font-size:var(--ms,2.6vh);line-height:1.3;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-gap:.45em .6em;align-content:start}
-.matches li + li{margin-top:0}
+/* Spiele nach Runden: Überschrift „Runde X", Runden durch <hr> getrennt. Bei vielen
+   Partien fließen die Runden in --cols Spalten; eine Runde bricht nie über eine Spalte um. */
+.matches{font-size:var(--ms,2.6vh);line-height:1.3;-webkit-column-count:var(--cols,1);column-count:var(--cols,1);-webkit-column-gap:1.6em;column-gap:1.6em}
+.round{-webkit-column-break-inside:avoid;page-break-inside:avoid;break-inside:avoid}
+.round-title{font-family:"Anton",sans-serif;font-size:1.05em;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:.45em}
+.round-sep{border:0;border-top:1px solid var(--line);margin:.9em 0}
 
 .wait{flex:1;display:flex;align-items:center;justify-content:center;font-family:"Anton",sans-serif;font-size:7vh;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 
@@ -52,7 +55,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
   .standings td.pos,.standings td.pts{font-size:1.3rem}
   .standings .pos{width:3.5rem}
   .standings .num{width:4.5rem}
-  .matches{font-size:1rem;grid-template-columns:minmax(0,1fr)}
+  .matches{font-size:1rem;-webkit-column-count:1;column-count:1}
   .wait{font-size:1.6rem;padding:3rem 1rem}
 }
 </style>
@@ -86,7 +89,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
   <section class="col col-matches" aria-labelledby="matchesTitle">
     <h2 class="title" id="matchesTitle">Spiele</h2>
     <div class="area" id="matchArea">
-      <ul class="matches" id="matchList"></ul><!-- bind: matches[] mit status, wie im Steuerpult -->
+      <ul class="matches" id="matchList"></ul><!-- bind: matches[] nach round gruppiert, mit status, wie im Steuerpult -->
     </div>
   </section>
 </div>

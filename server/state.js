@@ -43,7 +43,13 @@ function normalize(raw) {
     ...initial,
     ...raw,
     config: { ...initial.config, ...raw.config },
-    matches: raw.matches.map((m) => ({ legs: [], ...m })),
+    // Ältere Spielstände ohne `round`: aus der Reihenfolge ableiten — createMatches legt die
+    // Partien rundenweise an, mit floor(n/2) Partien pro Runde.
+    matches: raw.matches.map((m, i) => ({
+      legs: [],
+      ...m,
+      round: m.round ?? Math.floor(i / Math.max(1, Math.floor(raw.players.length / 2))) + 1,
+    })),
     standings: Array.isArray(raw.standings) ? raw.standings : [],
   };
 }

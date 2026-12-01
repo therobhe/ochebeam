@@ -258,7 +258,7 @@
   }
 
   function renderMatchList() {
-    R.renderMatchList($('matchList'), state, true); // anklickbar → SET_ACTIVE_MATCH
+    R.renderMatchList($('matchList'), state, { focusable: true }); // anklickbar → SET_ACTIVE_MATCH
 
     var finished = state.matches.filter(function (m) { return m.status === 'finished'; }).length;
     var doubleOut = state.players.filter(function (p) { return p.doubleOut; }).map(function (p) { return p.name; });
@@ -275,12 +275,12 @@
   }
 
   $('matchList').addEventListener('click', function (event) {
-    selectMatch(event.target.closest('li'));
+    selectMatch(event.target.closest('li[data-id]')); // Partie, nicht der Runden-Kasten
   });
   $('matchList').addEventListener('keydown', function (event) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      selectMatch(event.target.closest('li'));
+      selectMatch(event.target.closest('li[data-id]'));
     }
   });
 

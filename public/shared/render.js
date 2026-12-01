@@ -89,30 +89,79 @@
 
   var STATUS_LABEL = { pending: 'offen', live: 'live', finished: 'fertig' };
 
+  /** Partien nach match.round gruppieren, in der Reihenfolge der Runden: [{ round, matches }]. */
+  function groupByRound(matches) {
+    var groups = [];
+    var byRound = {};
+    matches.forEach(function (match) {
+      var round = match.round || 1;
+      if (!byRound[round]) {
+        byRound[round] = { round: round, matches: [] };
+        groups.push(byRound[round]);
+      }
+      byRound[round].matches.push(match);
+    });
+    return groups.sort(function (a, b) { return a.round - b.round; });
+  }
+
+  function matchItem(state, match, focusable) {
+    var li = document.createElement('li');
+    li.className = 'm';
+    li.setAttribute('data-id', match.id);
+    if (focusable) li.tabIndex = 0;
+    if (match.status === 'live') li.classList.add('live');
+    if (match.id === state.activeMatchId) li.classList.add('sel');
+
+    var names = document.createElement('span');
+    names.className = 'mn';
+    names.textContent = playerName(state, match.playerAId) + ' – ' + playerName(state, match.playerBId);
+    var status = document.createElement('span');
+    status.className = 'st';
+    status.textContent =
+      STATUS_LABEL[match.status] + (match.status === 'pending' ? '' : ' ' + match.legsWonA + ':' + match.legsWonB);
+    li.appendChild(names);
+    li.appendChild(status);
+    return li;
+  }
+
   /**
-   * Übersicht aller Partien in ein <ul class="matches"> rendern — gemeinsam für
-   * /control (anklickbar, focusable = true) und /table (nur Anzeige).
+   * Übersicht aller Partien, nach Runden gruppiert, in ein <ul class="matches"> rendern —
+   * gemeinsam für /control und /table:
+   *
+   *   <li class="round"> <div class="round-title">Runde 1</div>
+   *     <ul class="round-matches"> <li class="m [live] [sel]" data-id> … </ul>
+   *     [<hr class="round-sep">]          ← nur mit options.dividers, nicht nach der letzten Runde
+   *   </li>
+   *
+   * options.focusable: Partien per Tastatur erreichbar (/control, anklickbar).
    * live = rote Kante, sel = Partie, die gerade auf den Anzeigen läuft.
    */
-  function renderMatchList(list, state, focusable) {
+  function renderMatchList(list, state, options) {
+    options = options || {};
     list.textContent = '';
-    state.matches.forEach(function (match) {
-      var li = document.createElement('li');
-      li.setAttribute('data-id', match.id);
-      if (focusable) li.tabIndex = 0;
-      if (match.status === 'live') li.classList.add('live');
-      if (match.id === state.activeMatchId) li.classList.add('sel');
+    var groups = groupByRound(state.matches);
+    groups.forEach(function (group, index) {
+      var round = document.createElement('li');
+      round.className = 'round';
 
-      var names = document.createElement('span');
-      names.className = 'mn';
-      names.textContent = playerName(state, match.playerAId) + ' – ' + playerName(state, match.playerBId);
-      var status = document.createElement('span');
-      status.className = 'st';
-      status.textContent =
-        STATUS_LABEL[match.status] + (match.status === 'pending' ? '' : ' ' + match.legsWonA + ':' + match.legsWonB);
-      li.appendChild(names);
-      li.appendChild(status);
-      list.appendChild(li);
+      var title = document.createElement('div');
+      title.className = 'round-title';
+      title.textContent = 'Runde ' + group.round;
+      round.appendChild(title);
+
+      var items = document.createElement('ul');
+      items.className = 'round-matches';
+      group.matches.forEach(function (match) {
+        items.appendChild(matchItem(state, match, options.focusable));
+      });
+      round.appendChild(items);
+
+      if (options.dividers && index < groups.length - 1) {
+        var hr = document.createElement('hr');
+        hr.className = 'round-sep';
+        round.appendChild(hr);
+      }
+      list.appendChild(round);
     });
   }
 
@@ -220,6 +269,7 @@
     formatLegDiff: formatLegDiff,
     renderStandingsRows: renderStandingsRows,
     renderMatchList: renderMatchList,
+    groupByRound: groupByRound,
     setText: setText,
     renderCheckout: renderCheckout,
   };

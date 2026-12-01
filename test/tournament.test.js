@@ -59,6 +59,35 @@ describe('tournament.roundRobin', () => {
     });
   }
 
+  for (let n = 2; n <= 9; n++) {
+    const rounds = n % 2 === 0 ? n - 1 : n;
+    test(`${n} Spieler → ${rounds} Runden à ${Math.floor(n / 2)} Partien, jeder höchstens einmal pro Runde`, () => {
+      const pairs = roundRobin(makePlayers(n));
+      const byRound = new Map();
+      let previous = 1;
+      for (const p of pairs) {
+        assert.ok(p.round >= previous, 'Paarungen sind nach Runde sortiert');
+        previous = p.round;
+        if (!byRound.has(p.round)) byRound.set(p.round, []);
+        byRound.get(p.round).push(p);
+      }
+      assert.deepEqual([...byRound.keys()], Array.from({ length: rounds }, (_, i) => i + 1));
+      for (const [round, list] of byRound) {
+        assert.equal(list.length, Math.floor(n / 2), `Runde ${round}`);
+        const ids = list.flatMap((p) => [p.playerAId, p.playerBId]);
+        assert.equal(new Set(ids).size, ids.length, `Runde ${round}: niemand doppelt`);
+      }
+    });
+  }
+
+  test('createMatches übernimmt die Runde', () => {
+    const matches = createMatches(makePlayers(4));
+    assert.deepEqual(
+      matches.map((m) => m.round),
+      [1, 1, 2, 2, 3, 3],
+    );
+  });
+
   test('weniger als 2 Spieler → keine Paarungen', () => {
     assert.deepEqual(roundRobin([]), []);
     assert.deepEqual(roundRobin(makePlayers(1)), []);

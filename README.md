@@ -82,10 +82,10 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 **Setup**
 - Startscore wählen (**501 / 301 / 170**) und **Legs pro Partie** festlegen.
 - Spieler hinzufügen. **Double-Out** ist pro Spieler einstellbar, Standard ist Single-Out. Spieler lassen sich umbenennen oder entfernen.
-- **Turnier starten** erzeugt alle Paarungen. Danach sind Spieler und Einstellungen fest.
+- **Turnier starten** erzeugt alle Paarungen, aufgeteilt in Runden, in denen jeder höchstens einmal spielt. Danach sind Spieler und Einstellungen fest.
 
 **Spielbetrieb**
-- Links eine **Partie anklicken**. Sie wird damit auch auf allen Anzeigen gezeigt.
+- Links eine **Partie anklicken** (nach Runden gruppiert). Sie wird damit auch auf allen Anzeigen gezeigt.
 - Bei einer offenen Partie wählen, **wer Leg 1 anwirft**.
 - **3-Dart-Summe** (0–180) eingeben und **Enter**. Ungültige Eingaben werden direkt angemerkt und nicht gesendet. Unmögliche Summen wie 179 werden mit Hinweis trotzdem eingetragen.
 - Bringt eine Aufnahme den Rest auf 0, erscheint der **Finish-Dialog**: „Wie viele Darts?" mit den Tasten **1–3**. Die Angabe zählt nur für den Average. Unmögliche Werte sind gesperrt (170 geht nur mit 3 Darts).
@@ -176,7 +176,7 @@ Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=disp
 | `CONFIRM_CHECKOUT` | `{ matchId, dartsUsed }` | Turnier |
 | `UNDO` | `{ matchId }` | Turnier |
 
-Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt.
+Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen.
 
 ## Fehlerbehebung
 

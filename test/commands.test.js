@@ -63,6 +63,26 @@ describe('state', () => {
     fs.rmSync(dir, { recursive: true });
   });
 
+  test('load: älterer Spielstand ohne `round` bekommt die Runden aus der Reihenfolge', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
+    const file = path.join(dir, 'state.json');
+    for (const [names, expected] of [
+      [['A', 'B', 'C', 'D'], [1, 1, 2, 2, 3, 3]],
+      [['A', 'B', 'C', 'D', 'E'], [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]],
+    ]) {
+      let s = createInitialState();
+      for (const name of names) s = applyCommand(s, { type: 'ADD_PLAYER', payload: { name } });
+      s = applyCommand(s, { type: 'START_TOURNAMENT', payload: {} });
+      assert.deepEqual(s.matches.map((m) => m.round), expected);
+
+      const old = structuredClone(s);
+      for (const m of old.matches) delete m.round; // Stand vor Einführung von `round`
+      saveState(file, old);
+      assert.deepEqual(loadState(file).matches.map((m) => m.round), expected);
+    }
+    fs.rmSync(dir, { recursive: true });
+  });
+
   test('toClientState: Averages + Checkouts abgeleitet, Leg-Historie weggelassen', () => {
     let s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const m = s.matches.find((x) => x.playerAId === idOf(s, 'Anna') || x.playerBId === idOf(s, 'Anna'));
