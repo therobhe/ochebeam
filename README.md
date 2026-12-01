@@ -25,7 +25,7 @@ Der Server läuft auf einem Rechner (z. B. MacBook) und ist die einzige Quelle d
 | `/control` | **Steuerpult**: Turnier einrichten, Partien wählen, Aufnahmen eintragen, Undo | ✅ einzige Schreib-Oberfläche |
 | `/panasonic` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
 | `/lounge` | Kamerabild vollflächig, Scoreboard-Block, Tabelle als Laufband | — |
-| `/table` | Tabelle als eigene Seite (TV oder Handy) | — |
+| `/table` | Tabelle und Übersicht aller Spiele als eigene Seite (TV oder Handy) | — |
 
 Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/panasonic` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers.
 
