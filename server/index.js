@@ -172,6 +172,7 @@ async function main() {
   for (const ip of lanAddresses()) {
     console.log(`  Panasonic: http://${ip}:${port}/panasonic`);
     console.log(`  Lounge:    http://${ip}:${port}/lounge`);
+    console.log(`  Tabelle:   http://${ip}:${port}/table`);
   }
   console.log(`  WebSocket: ws://localhost:${port}/ws?role=control`);
 

@@ -87,6 +87,29 @@
     return '0';
   }
 
+  /**
+   * Tabellenzeilen (Pos., Spieler, Legs = Leg-Differenz, Punkte) in ein <tbody>
+   * rendern — gemeinsam für /control und /table. Stil: .standings in styles.css.
+   */
+  function renderStandingsRows(tbody, standings) {
+    tbody.textContent = '';
+    places(standings).forEach(function (entry) {
+      var tr = document.createElement('tr');
+      [
+        ['pos', entry.place],
+        ['player', entry.name],
+        ['num legs', formatLegDiff(entry.legDiff)],
+        ['num pts', entry.points],
+      ].forEach(function (cell) {
+        var td = document.createElement('td');
+        td.className = cell[0];
+        td.textContent = cell[1];
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
   /** textContent nur bei Änderung setzen (kein unnötiges Repaint auf TVs). */
   function setText(node, text) {
     var value = text === null || text === undefined ? '' : String(text);
@@ -166,6 +189,7 @@
     legInfo: legInfo,
     places: places,
     formatLegDiff: formatLegDiff,
+    renderStandingsRows: renderStandingsRows,
     setText: setText,
     renderCheckout: renderCheckout,
   };

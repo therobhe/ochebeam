@@ -148,6 +148,15 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     await restarted.close();
   });
 
+  test('Oberflächen sind erreichbar: /control, /panasonic, /lounge, /table', async () => {
+    for (const view of ['control', 'panasonic', 'lounge', 'table']) {
+      const res = await fetch(`http://127.0.0.1:${port}/${view}`); // folgt dem Redirect auf /<view>/
+      assert.equal(res.status, 200, view);
+      assert.match(res.headers.get('content-type'), /text\/html/, view);
+      assert.match(await res.text(), /\/shared\/ws-client\.js/, view);
+    }
+  });
+
   test('GET /api/state liefert den Client-STATE', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/state`);
     assert.equal(res.status, 200);

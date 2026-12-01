@@ -15,6 +15,18 @@
 /* hidden muss auch gegen display:flex/grid der Komponenten gewinnen */
 [hidden] { display: none !important; }
 
+/* Tabelle (standings) — /control und /table; Größen setzt die jeweilige Seite.
+   Box wie die Spieler-Karten, Kopfzeile wie deren Namensstreifen. */
+.tbl { background: var(--black); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.standings { width: 100%; border-collapse: collapse; font-feature-settings: "tnum"; }
+.standings th { background: var(--head); color: var(--dim); font-weight: 700; text-align: left; }
+.standings td { border-top: 1px solid var(--line); }
+.standings .num { text-align: right; }
+.standings td.pos { font-family: "Anton", sans-serif; color: var(--green); }
+.standings td.player { font-weight: 700; }
+.standings td.legs { color: var(--dim); font-weight: 700; }
+.standings td.pts { font-family: "Anton", sans-serif; }
+
 /* 180-Vollbild-Effekt (effects.js): 3 Pulse à 1 s = 3 s, liegt über Kamera und Score */
 .max180 {
   position: fixed; inset: 0; z-index: 100;

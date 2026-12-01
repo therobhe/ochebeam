@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Tabelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/styles.css">
+<style>
+/* Vollbild-Anzeige im Stil von /panasonic: Viewport-Einheiten, overscan-sicher.
+   Die Zeilengröße (--fs) setzt table.js passend zur Spielerzahl, damit alles ohne Scrollen passt. */
+html,body{height:100%}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:2.6vh 3vw;color:var(--dim);font-size:1.9vh}
+.top .t{font-weight:700;color:var(--chalk)}
+.top .g{margin-left:1.2vw}
+.title{font-family:"Anton",sans-serif;font-weight:400;font-size:7vh;line-height:1;text-transform:uppercase;padding:0 3vw 3vh}
+.wrap{flex:1;min-height:0;padding:0 3vw 4vh}
+
+.standings th{font-size:2vh;padding:1.3vh 2vw}
+.standings td{font-size:var(--fs,4vh);line-height:1.2;padding:.3em 2vw}
+.standings .pos{width:12vw}
+.standings .num{width:16vw}
+.standings td.pos,.standings td.pts{font-size:calc(var(--fs,4vh) * 1.2)}
+
+.wait{flex:1;display:flex;align-items:center;justify-content:center;font-family:"Anton",sans-serif;font-size:7vh;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+
+/* Handy / Hochformat: normale Schriftgrößen, Seite darf scrollen */
+@media (max-width:700px),(orientation:portrait){
+  html,body{height:auto}
+  body{overflow:auto;min-height:100vh}
+  .top{font-size:.85rem;padding:1rem 1.1rem}
+  .title{font-size:2.2rem;padding:0 1.1rem 1rem}
+  .wrap{padding:0 1.1rem 1.5rem}
+  .standings th{font-size:.8rem;padding:.6rem .9rem}
+  .standings td{font-size:1.05rem;padding:.6rem .9rem}
+  .standings td.pos,.standings td.pts{font-size:1.3rem}
+  .standings .pos{width:3.5rem}
+  .standings .num{width:4.5rem}
+  .wait{font-size:1.6rem;padding:3rem 1rem}
+}
+</style>
+</head>
+<body>
+<div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
+<div class="top"><span><span class="t">Darts WM</span><span class="g">Gruppenphase</span></span><span id="info"></span></div>
+<h1 class="title">Tabelle</h1>
+
+<div class="wait" id="wait">Warte auf Turnierstart</div>
+
+<div class="wrap" id="wrap" hidden>
+  <div class="tbl">
+    <table class="standings" id="table">
+      <thead>
+        <tr>
+          <th scope="col" class="pos">Pos.</th>
+          <th scope="col">Spieler</th>
+          <th scope="col" class="num" title="Leg-Differenz über alle Partien">Legs</th>
+          <th scope="col" class="num">Punkte</th>
+        </tr>
+      </thead>
+      <tbody id="standingsBody"></tbody><!-- bind: standings[] (Spec 6.6) -->
+    </table>
+  </div>
+</div>
+
+<script src="/shared/ws-client.js"></script>
+<script src="/shared/render.js"></script>
+<script src="/table/table.js"></script>
+</body>
+</html>

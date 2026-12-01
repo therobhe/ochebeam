@@ -256,23 +256,7 @@
 
   /** Tabelle: Platz (geteilt bei Gleichstand), Spieler, Leg-Differenz, Punkte. */
   function renderStandings() {
-    var body = $('standingsBody');
-    body.textContent = '';
-    R.places(state.standings).forEach(function (entry) {
-      var tr = document.createElement('tr');
-      [
-        ['pos', entry.place],
-        ['player', entry.name],
-        ['num legs', R.formatLegDiff(entry.legDiff)],
-        ['num pts', entry.points],
-      ].forEach(function (cell) {
-        var td = document.createElement('td');
-        td.className = cell[0];
-        td.textContent = cell[1];
-        tr.appendChild(td);
-      });
-      body.appendChild(tr);
-    });
+    R.renderStandingsRows($('standingsBody'), state.standings);
   }
 
   function renderMatchList() {

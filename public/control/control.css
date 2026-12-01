@@ -82,17 +82,12 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 /* Rechte Spalte: aktive Partie + Tabelle untereinander */
 .main{display:flex;flex-direction:column;gap:1.6rem;min-width:0}
 
-/* Tabelle (standings) — Box wie die Spieler-Karten (.pl), Kopfzeile wie .pl .nm */
-.tbl{background:var(--black);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.standings{width:100%;border-collapse:collapse;font-feature-settings:"tnum"}
-.standings th{background:var(--head);color:var(--dim);font-weight:700;font-size:.82rem;text-align:left;padding:.6rem 1.1rem}
-.standings td{padding:.55rem 1.1rem;border-top:1px solid var(--line)}
+/* Tabelle (standings) — Grundstil in shared/styles.css, hier nur die Größen */
+.standings th{font-size:.82rem;padding:.6rem 1.1rem}
+.standings td{padding:.55rem 1.1rem}
 .standings .pos{width:5rem}
-.standings td.pos{font-family:"Anton",sans-serif;font-size:1.25rem;color:var(--green)}
-.standings td.player{font-weight:700}
-.standings .num{width:7rem;text-align:right}
-.standings td.legs{color:var(--dim);font-weight:700}
-.standings td.pts{font-family:"Anton",sans-serif;font-size:1.25rem}
+.standings .num{width:7rem}
+.standings td.pos,.standings td.pts{font-size:1.25rem}
 
 /* Meldungen vom Server (ERROR) und Hinweise */
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);max-width:min(90vw,640px);background:var(--red);color:#fff;padding:.75rem 1.2rem;border-radius:10px;font-weight:700;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.5);z-index:20}
