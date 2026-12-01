@@ -1,22 +1,52 @@
-# Darts-WM — Projektkontext für Claude Code
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Selbstgehostete Darts-Turnier-App (X01, jeder gegen jeden) mit Live-Anzeigen auf TVs im Heimnetz. Code-Bezeichner englisch, Prosa/UI-Texte/Kommentare deutsch.
 
 ## Quelle der Wahrheit
-Die vollständige Spezifikation ist `claude/Technische-Spezifikation.md` — sie ist verbindlich; bei Konflikten gewinnt die Spec. Die fertigen UI-Layouts liegen in `ui-templates/` und sind das Ausgangs-Markup der drei Oberflächen (Binding-Map in Spec-Abschnitt 15).
+- `claude/Technische-Spezifikation.md` ist verbindlich; bei Konflikten gewinnt die Spec. Der Ordner `claude/` ist per `.gitignore` ausgeschlossen — Änderungen daran landen nie im Commit.
+- `README.md` beschreibt Betrieb und Bedienung (Turniertag, Konfiguration, Regeln) und das WebSocket-Protokoll.
+- `ui-templates/` enthält die ursprünglichen Layouts (`Steuerpult (control).html`, `Live-Score (livescore).html`, `Lounge (Kamera + Tabelle).html`); Binding-Map in Spec-Abschnitt 15.
 
-## Stack & Regeln
-- Node.js ≥ 20. **Nur `express` + `ws`** als Laufzeit-Abhängigkeiten — keine weiteren Pakete, keine Cloud-/Bezahldienste.
-- Tests mit eingebautem `node:test`.
-- Frontends: Vanilla HTML/CSS/JS. Anzeigen sind „dumm" — sie rendern ausschließlich den empfangenen STATE.
-- `control` ist die **einzige** Schreib-Oberfläche.
+## Regeln
+- Node.js ≥ 20. **Nur `express` + `ws`** als Laufzeit-Abhängigkeiten — keine weiteren Pakete, keine Cloud-/Bezahldienste. Tests mit eingebautem `node:test`.
+- `/control` ist die **einzige** Schreib-Oberfläche. Anzeigen (`/livescore`, `/lounge`, `/table`) sind „dumm": Sie rendern nur den empfangenen STATE und senden nie etwas. Alles Berechnete (Averages, Checkouts, Tabelle) kommt vom Server.
+- **UNDO** und die **Finish-Dart-Abfrage** sind Pflicht.
+- Nach jeder abgeschlossenen Änderung mit grünem `npm test` committen.
 
-## Arbeitsweise
-- In Phasen bauen (Spec-Abschnitt 12), nicht alles auf einmal:
-  1. Engine (`x01`, `checkout`, `standings`, `tournament`) **testgetrieben** gegen die Pflicht-Testfälle (Spec-Abschnitt 13) — `npm test` grün.
-  2. State + Commands + Server/WebSocket (Datenmodell Abschnitt 7, Protokoll Abschnitt 8).
-  3. Oberflächen aus den Templates übernehmen und per `ws-client.js` an den STATE hängen.
-- **UNDO** und die **Finish-Dart-Abfrage** sind Pflicht, nicht optional.
-- Nach jeder grünen Phase committen.
+## Befehle
+```bash
+npm start                                   # Server; Port aus config.json, überschreibbar: PORT=4000 STATE_FILE=/pfad/state.json npm start
+npm test                                    # alle Tests (node --test, Auto-Discovery von test/*.test.js)
+node --test test/x01.test.js                # eine Testdatei
+node --test --test-name-pattern="Bull"      # Tests nach Name filtern
+npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'   # einen Command an den laufenden Server schicken (--full = ganzer STATE)
+curl localhost:3000/api/state               # aktueller Client-STATE als JSON
+```
+`node --test test/` (Verzeichnis als Argument) funktioniert ab Node 22 nicht — Dateien oder `--test-name-pattern` verwenden. Kein Build-Schritt, kein Linter.
 
-## Befehle (von Claude Code anzulegen)
-- `npm test` — Unit-Tests der Engine
-- `npm start` — Server (Port aus `config.json`)
+## Architektur
+
+**Datenfluss:** `/control` sendet `{ type, payload }` über `ws://…/ws?role=control` → `server/index.js` → `commands.applyCommand(state, command)` → `state.json` (atomar: tmp + rename) → Broadcast `{ type: 'STATE', state: toClientState(state) }` an **alle** Clients. Fehler: `EngineError` → `{ type: 'ERROR' }` nur an den Absender; andere Exceptions werden geloggt und generisch gemeldet.
+
+- **Schreibrecht:** nur Verbindungen mit `role=control` **und** von Loopback (`localhost`), außer `allowRemoteControl: true` in `config.json`. Über die LAN-IP geöffnetes `/control` wird abgewiesen.
+- **Atomare Commands:** `applyCommand` arbeitet auf `structuredClone(state)`; Handler mutieren den Draft, erst bei Erfolg wird er der neue State. `standings` werden nach **jedem** Command neu berechnet (abgeleitet, nie editiert).
+- **Engine (`server/engine/`) ist rein, ohne I/O.** Die Match-Funktionen in `tournament.js` (`startMatch`, `enterVisit`, `confirmCheckout`, `undo`) liefern eine neue Match-Kopie und werfen `EngineError`, bevor irgendetwas geändert wird.
+- **Finish-Ablauf:** Rest 0 setzt nur `currentLeg.pendingFinish`; erst `CONFIRM_CHECKOUT {dartsUsed}` schreibt Visit, Legs, Average fort und legt das nächste Leg an bzw. beendet das Match.
+- **UNDO nimmt immer genau einen Schritt zurück:** offenen Finish → letzte Aufnahme → (bei leerem Leg oder beendetem Match) den Finish des vorigen Legs inkl. Leg-Wechsel/Match-Ende. Dafür hält `match.legs` die abgeschlossenen Legs serverseitig.
+
+**Erweiterungen gegenüber dem Datenmodell der Spec (Abschnitt 7):** `match.legs`, `currentLeg.pendingFinish`, `match.round` (Spielrunde aus `roundRobin`), `config.name` (Turniername, Default „Darts WM"), `standings[].average` (Turnier-Average über alle Würfe inkl. laufender Partie, `null` ohne Würfe).
+- `toClientState` (in `state.js`) ergänzt nur für den Broadcast: `match.averageA/B`, `currentLeg.checkoutA/B`, `currentLeg.pendingFinish.minDarts`; `match.legs` wird **nicht** mitgeschickt.
+- **Migration:** `normalize()` in `state.js` ergänzt beim Laden fehlende Felder älterer `state.json` (z. B. `round` aus der Paarungsreihenfolge, Default-Name) und berechnet `standings` neu. Neue persistierte Felder dort mit Fallback versehen, damit laufende Turniere ladbar bleiben.
+
+**Frontends (`public/`):** Vanilla HTML/CSS/JS, **klassische ES2015-Skripte** (keine Module, kein `?.`/`??`, keine neuen APIs) — sie laufen auf älteren TV-Browsern. Gemeinsamer Code hängt an globalen Objekten:
+- `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` mit Auto-Reconnect; blendet `#offline` ein/aus.
+- `shared/render.js` → `DartsRender`: alle Bindings/Formatierungen, die mehrere Seiten teilen (`sideView`, `places` mit geteilten Plätzen, `renderStandingsRows`, `renderMatchList` nach Runden, `renderCheckout` mit `dartLabel` — Engine-Notation bleibt `D25`, angezeigt wird „Bull"), plus `create180Detector` (erkennt neue 180er durch Vergleich mit dem vorigen STATE).
+- `shared/effects.js` → `DartsEffects.show180`; `shared/styles.css` → Design-Variablen und gemeinsame Komponenten (`.standings`, `.matches`, `.max180`); Seiten setzen nur Größen.
+- Gemeinsame Tabellen/Listen erst in `render.js`/`styles.css` ändern, nicht pro Seite duplizieren.
+- **CSS-Kompatibilität:** kein `inset:` (wird von `test/compat.test.js` erzwungen — ältere TV-Browser ignorieren es), in neuem Code Abstände per `margin` statt Flex-`gap`.
+- TV-Seiten sind in Viewport-Einheiten gebaut (overscan-sicher). `/table` passt zusätzlich Schriftgröße und Spaltenzahl per Messung an, damit alles ohne Scrollen passt (`fitFont`/`fitMatches` in `table.js`) — nicht schätzen.
+- `/control` hält nur Eingabe-UI-State; das `awaiting`-Muster leert Eingabefelder erst, wenn der nächste STATE kommt (bei ERROR bleibt die Eingabe stehen).
+
+**Tests:** `render.js` ist ein Browser-Skript und wird in den Tests per `node:vm`-Sandbox (`{ window: {} }`) geladen. `test/server.test.js` startet einen echten Server auf Port 0 mit temporärer `state.json` und spricht per `ws` mit ihm.
