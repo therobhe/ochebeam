@@ -83,6 +83,16 @@ describe('state', () => {
     assert.ok(Array.isArray(s.matches.find((x) => x.id === m.id).legs));
     assert.equal('averageA' in s.matches[0], false);
   });
+
+  test('toClientState: pendingFinish.minDarts für die Finish-Abfrage', () => {
+    let s = run(setupThree(), ['START_TOURNAMENT', {}]);
+    const m = s.matches[0];
+    s = run(s, ['START_MATCH', { matchId: m.id }], ['ENTER_VISIT', { matchId: m.id, sum: 170 }]);
+    const leg = toClientState(s).matches[0].currentLeg;
+    assert.equal(leg.pendingFinish.minDarts, 3); // 170 geht nur mit 3 Darts
+    assert.equal(s.matches[0].currentLeg.pendingFinish.minDarts, undefined); // nicht persistiert
+    assert.equal(toClientState(run(s, ['UNDO', { matchId: m.id }])).matches[0].currentLeg.pendingFinish, null);
+  });
 });
 
 describe('commands — Setup', () => {

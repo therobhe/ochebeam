@@ -1,0 +1,24 @@
+/* Gemeinsames Design-System (Spec 15) — in allen drei Templates identisch */
+:root {
+  --black: #141210;
+  --panel: #1E1B15;
+  --head: #15120E;
+  --chalk: #ECE4D1;
+  --dim: #9A9078;
+  --red: #E23B4E;
+  --green: #19A974;
+  --line: rgba(236, 228, 209, .16);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* hidden muss auch gegen display:flex/grid der Komponenten gewinnen */
+[hidden] { display: none !important; }
+
+/* Verbindungs-Hinweis (ws-client.js blendet ihn ein/aus) */
+.offline {
+  position: fixed; top: 1.2vh; right: 1.2vw; z-index: 50;
+  background: var(--red); color: #fff;
+  font-family: "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; font-size: max(12px, 1.6vh);
+  padding: .5vh .9vw; border-radius: 4px;
+}

@@ -1,0 +1,58 @@
+/*
+ * /panasonic — read-only Live-Score der aktiven Partie (Spec 9.2).
+ * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
+ */
+(function () {
+  'use strict';
+  var R = window.DartsRender;
+
+  var board = document.getElementById('board');
+  var wait = document.getElementById('wait');
+  var info = document.getElementById('info');
+
+  function bindSide(id) {
+    var root = document.getElementById(id);
+    return {
+      root: root,
+      turn: root.querySelector('.turn'),
+      name: root.querySelector('.name'),
+      score: root.querySelector('.score'),
+      legs: root.querySelector('.legs'),
+      avg: root.querySelector('.avg'),
+      co: root.querySelector('.co'),
+    };
+  }
+
+  var sides = { A: bindSide('sideA'), B: bindSide('sideB') };
+
+  function render(state) {
+    var match = R.activeMatch(state);
+    var config = state.config;
+
+    if (!match) {
+      R.setText(info, config.startScore + ', ' + config.legsPerMatch + ' Legs');
+      board.hidden = true;
+      wait.hidden = false;
+      return;
+    }
+
+    R.setText(info, config.startScore + ' · ' + R.legInfo(state, match));
+    board.hidden = false;
+    wait.hidden = true;
+
+    ['A', 'B'].forEach(function (side) {
+      var view = R.sideView(state, match, side);
+      var el = sides[side];
+      el.root.classList.toggle('active', view.atThrow);
+      el.turn.hidden = !view.atThrow;
+      R.setText(el.name, view.name);
+      // Nach Match-Ende gibt es keinen Rest mehr — dann groß die gewonnenen Legs.
+      R.setText(el.score, view.rest !== null ? view.rest : view.legs);
+      R.setText(el.legs, view.legs);
+      R.setText(el.avg, R.formatAverage(view.average));
+      R.renderCheckout(el.co, view.checkout, 'span');
+    });
+  }
+
+  window.DartsWS.connect({ role: 'display', onState: render });
+})();

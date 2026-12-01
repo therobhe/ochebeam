@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Steuerpult (control)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/styles.css">
+<link rel="stylesheet" href="/control/control.css">
+</head>
+<body>
+<header>
+  <h1>Darts WM — Steuerpult</h1>
+  <span class="phase"><span id="phaseInfo">Verbinde …</span><span class="conn bad" id="conn">● getrennt</span></span>
+</header>
+
+<!-- ============================ SETUP (Spec 9.1) ============================ -->
+<section class="card" id="setupView" hidden>
+  <div class="field">
+    <div class="ptitle">Startscore</div>
+    <div class="seg" id="scoreButtons">
+      <button type="button" data-score="501">501</button>
+      <button type="button" data-score="301">301</button>
+      <button type="button" data-score="170">170</button>
+    </div>
+  </div>
+  <div class="field">
+    <div class="ptitle">Legs pro Match</div>
+    <div class="row">
+      <input class="text num" id="legsInput" type="number" min="1" step="1" inputmode="numeric" aria-label="Legs pro Match">
+      <span class="hint">Alle Legs werden ausgespielt; bei gerader Zahl ist ein Remis möglich.</span>
+    </div>
+  </div>
+  <div class="field">
+    <div class="ptitle">Neuer Spieler</div>
+    <form class="row" id="addForm" autocomplete="off">
+      <input class="text grow" id="newName" maxlength="30" placeholder="Name" aria-label="Name des neuen Spielers">
+      <label class="check"><input type="checkbox" id="newDoubleOut"> Double-Out</label>
+      <button class="btn ok" type="submit">Hinzufügen</button>
+    </form>
+  </div>
+  <div class="field">
+    <div class="ptitle" id="playerCount">Spieler</div>
+    <ul class="plist" id="playerList"></ul>
+    <div class="empty" id="noPlayers">Noch keine Spieler.</div>
+  </div>
+  <div class="row">
+    <button class="btn ok big" type="button" id="startTournament">Turnier starten</button>
+    <span class="hint" id="startHint"></span>
+  </div>
+</section>
+
+<!-- =========================== RUNNING (Template) =========================== -->
+<div class="wrap" id="runningView" hidden>
+  <section>
+    <div class="ptitle">Partien</div>
+    <ul class="matches" id="matchList"></ul><!-- bind: matches[] mit status; Klick = SET_ACTIVE_MATCH -->
+    <div class="setup" id="setupInfo"></div>
+  </section>
+
+  <section class="match">
+    <div class="empty" id="noMatch">Links eine Partie wählen — sie wird dann auf den Anzeigen gezeigt.</div>
+
+    <div id="matchView" hidden>
+      <div class="players">
+        <div class="pl" id="plA"><!-- active ⇐ currentLeg.turn -->
+          <div class="nm"><span class="turn" hidden></span><span class="name"></span></div>
+          <div class="body">
+            <div class="rest"></div>
+            <div class="mini"><span>Legs <b class="legs"></b></span><span>&#216; <b class="avg"></b></span></div>
+            <div class="co" hidden></div>
+          </div>
+        </div>
+        <div class="pl" id="plB">
+          <div class="nm"><span class="turn" hidden></span><span class="name"></span></div>
+          <div class="body">
+            <div class="rest"></div>
+            <div class="mini"><span>Legs <b class="legs"></b></span><span>&#216; <b class="avg"></b></span></div>
+            <div class="co" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- status 'pending': Anwurf Leg 1 wählen → START_MATCH -->
+      <div class="start" id="startBox" hidden>
+        <span class="lbl">Anwurf Leg 1:</span>
+        <button class="btn ok" type="button" id="startA"></button>
+        <button class="btn undo" type="button" id="startB"></button>
+      </div>
+
+      <!-- status 'live': Aufnahme → ENTER_VISIT, UNDO jederzeit -->
+      <div id="entryBox" hidden>
+        <form class="entry" id="entryForm" autocomplete="off">
+          <input id="sumInput" inputmode="numeric" placeholder="0–180" aria-label="3-Dart-Summe eingeben">
+          <button class="btn ok" type="submit" id="okBtn">OK</button>
+          <button class="btn undo" type="button" id="undoBtn">Undo</button>
+        </form>
+        <div class="err" id="entryError"></div>
+        <div class="keys">Enter = OK · ⌘Z / Strg+Z (bei leerem Feld) = Undo · im Finish-Dialog Tasten 1–3</div>
+      </div>
+
+      <!-- Erscheint, sobald eine Aufnahme auf 0 fuehrt -> sendet CONFIRM_CHECKOUT {dartsUsed} -->
+      <div class="finish" id="finishBox" hidden>
+        <span class="h" id="finishTitle">Finish!</span><span class="lbl">Wie viele Darts?</span>
+        <span class="n">
+          <button type="button" data-darts="1">1</button>
+          <button type="button" data-darts="2">2</button>
+          <button type="button" data-darts="3">3</button>
+        </span>
+      </div>
+
+      <!-- status 'finished': Ergebnis, UNDO öffnet die Partie wieder -->
+      <div class="done" id="doneBox" hidden>
+        <span class="res" id="result"></span>
+        <button class="btn undo" type="button" id="undoDoneBtn">Undo (letzten Finish zurücknehmen)</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script src="/shared/ws-client.js"></script>
+<script src="/shared/render.js"></script>
+<script src="/control/control.js"></script>
+</body>
+</html>

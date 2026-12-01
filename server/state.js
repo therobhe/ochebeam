@@ -77,10 +77,22 @@ export function saveState(file, state) {
  *
  * - Abgeleitete Werte, damit die Anzeigen „dumm" bleiben und nichts rechnen:
  *   `match.averageA/averageB` (Spec 6.4, ungerundet) und
- *   `currentLeg.checkoutA/checkoutB` (= suggest(rest, doubleOut), Spec 6.5).
+ *   `currentLeg.checkoutA/checkoutB` (= suggest(rest, doubleOut), Spec 6.5) und
+ *   `currentLeg.pendingFinish.minDarts` (mit wie vielen Darts der Finish
+ *   mindestens möglich war — /control sperrt kleinere Auswahlen).
  * - `match.legs` (Leg-Historie, nur serverseitig für UNDO) wird weggelassen,
  *   damit der Voll-Snapshot bei vielen gespielten Legs klein bleibt.
  */
+/**
+ * Mindestanzahl Darts für einen Finish von `rest`. Bewusst ohne Out-Regel
+ * gerechnet (untere Schranke, blockiert nie einen echten Finish). Ist der Rest
+ * mit 3 Darts gar nicht erreichbar (unmögliche Summe), bleibt nur 3.
+ */
+function minFinishDarts(rest) {
+  const combo = suggest(rest, false);
+  return combo ? combo.length : 3;
+}
+
 export function toClientState(state) {
   const doubleOut = new Map(state.players.map((p) => [p.id, p.doubleOut]));
   return {
@@ -96,6 +108,10 @@ export function toClientState(state) {
           ...leg,
           checkoutA: suggest(leg.remainingA, doubleOut.get(match.playerAId) ?? false),
           checkoutB: suggest(leg.remainingB, doubleOut.get(match.playerBId) ?? false),
+          pendingFinish: leg.pendingFinish && {
+            ...leg.pendingFinish,
+            minDarts: minFinishDarts(leg.pendingFinish.remainingBefore),
+          },
         },
       };
     }),
