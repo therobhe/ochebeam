@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Steuerpult (control)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#141210;--panel:#1E1B15;--head:#15120E;--chalk:#ECE4D1;--dim:#9A9078;--red:#E23B4E;--green:#19A974;--line:rgba(236,228,209,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;min-height:100vh;padding:3vh 4vw;line-height:1.5}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:1.1rem;margin-bottom:1.6rem}
+h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-weight:400;color:var(--chalk)}
+.phase{color:var(--dim);font-weight:500}
+.wrap{display:grid;grid-template-columns:280px 1fr;gap:1.6rem;align-items:start}
+.ptitle{color:var(--dim);font-weight:700;margin-bottom:.7rem}
+.matches{list-style:none;display:flex;flex-direction:column;gap:.45rem}
+.matches li{background:var(--panel);border:1px solid var(--line);border-left:4px solid transparent;border-radius:8px;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.matches li.live{border-left-color:var(--red)}
+.matches .st{font-size:.82rem;color:var(--dim)}
+.matches li.live .st{color:var(--red);font-weight:700}
+.setup{margin-top:1rem;color:var(--dim);font-size:.85rem}
+.match{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.4rem}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.pl{background:var(--black);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pl .nm{background:var(--head);font-family:"Anton",sans-serif;font-size:1.5rem;text-transform:uppercase;padding:.6rem 1rem;display:flex;align-items:center;gap:.6rem;color:var(--chalk)}
+.pl.active .nm{background:var(--green);color:#06130D}
+.turn{width:.8rem;height:.8rem;border-radius:50%;background:var(--red);flex:none}
+.pl .body{padding:1rem 1.1rem}
+.pl .rest{font-family:"Anton",sans-serif;font-size:4.6rem;line-height:.9;font-feature-settings:"tnum"}
+.pl .mini{color:var(--dim);display:flex;gap:1.2rem;font-weight:500;margin-top:.3rem}
+.pl .mini b{color:var(--chalk);font-weight:700}
+.pl .co{margin-top:.7rem;font-family:"Anton",sans-serif;font-size:1.3rem;color:var(--red);display:flex;gap:.8rem}/* Checkout; weg wenn kein Finish */
+.entry{margin-top:1.4rem;display:flex;gap:.8rem}
+.entry input{flex:1;font-family:"Anton",sans-serif;font-size:2.2rem;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--head);color:var(--chalk)}
+.entry input:focus{outline:none;border-color:var(--red)}
+.btn{border:0;border-radius:10px;padding:0 1.6rem;font-size:1.1rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.ok{background:var(--red);color:#fff}
+.btn.undo{background:transparent;color:var(--chalk);border:2px solid var(--line)}
+.finish{margin-top:1rem;border:1px dashed var(--line);border-radius:10px;padding:.8rem 1.1rem;display:flex;align-items:center;gap:1rem}
+.finish .h{font-family:"Anton",sans-serif;color:var(--chalk)}
+.finish .lbl{color:var(--dim)}
+.finish .n{display:flex;gap:.5rem;margin-left:auto}
+.finish .n button{width:2.6rem;height:2.6rem;border:2px solid var(--green);background:transparent;color:var(--green);border-radius:8px;font-weight:700;font-family:inherit;font-size:1.1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>Darts WM — Steuerpult</h1><span class="phase">Gruppenphase, 501, Best of 10</span></header>
+<div class="wrap">
+  <section>
+    <div class="ptitle">Partien</div>
+    <ul class="matches">
+      <li class="live"><span>Anna &ndash; Ben</span><span class="st">live</span></li>
+      <li><span>Anna &ndash; Cem</span><span class="st">offen</span></li>
+      <li><span>Ben &ndash; Cem</span><span class="st">offen</span></li>
+    </ul>
+    <div class="setup">Setup: 3 Spieler, Double-Out: Anna</div>
+  </section>
+  <section class="match">
+    <div class="players">
+      <div class="pl active"><!-- active ⇐ currentLeg.turn -->
+        <div class="nm"><span class="turn"></span>Anna</div>
+        <div class="body">
+          <div class="rest">127</div>
+          <div class="mini"><span>Legs <b>3</b></span><span>&#216; <b>61.4</b></span></div>
+          <div class="co"><span>T20</span><span>T17</span><span>D8</span></div>
+        </div>
+      </div>
+      <div class="pl">
+        <div class="nm">Ben</div>
+        <div class="body">
+          <div class="rest">284</div>
+          <div class="mini"><span>Legs <b>2</b></span><span>&#216; <b>52.1</b></span></div>
+          <!-- kein Checkout: Ben nicht auscheckbar -->
+        </div>
+      </div>
+    </div>
+    <div class="entry">
+      <input value="140" inputmode="numeric" aria-label="3-Dart-Summe eingeben">
+      <button class="btn ok">OK</button>
+      <button class="btn undo">Undo</button>
+    </div>
+    <!-- Erscheint, sobald eine Aufnahme auf 0 fuehrt -> sendet CONFIRM_CHECKOUT {dartsUsed} -->
+    <div class="finish"><span class="h">Finish!</span><span class="lbl">Wie viele Darts?</span><span class="n"><button>1</button><button>2</button><button>3</button></span></div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Lounge (Kamera + Tabelle)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--panel:#1E1B15;--head:#15120E;--chalk:#ECE4D1;--dim:#9A9078;--red:#E23B4E;--green:#19A974;--line:rgba(236,228,209,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.stage{flex:1;position:relative;background:radial-gradient(circle at 50% 42%,#23201A 0%,#121109 62%,#0C0B08 100%)}
+/* Kamera-Stream kommt hierhin: <video> oder <img src=cameraStreamUrl> als object-fit:cover ueber die ganze .stage */
+.camhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#39352C;font-family:"Anton",sans-serif;font-size:7vh;letter-spacing:.06em;text-transform:uppercase}
+.live{position:absolute;top:3.2vh;left:3vw;display:flex;align-items:center;gap:1vw;font-weight:700;font-size:2.1vh}
+.live i{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(226,59,78,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 1.6vh rgba(226,59,78,0)}100%{box-shadow:0 0 0 0 rgba(226,59,78,0)}}
+
+/* --- Scoreboard (solider Block, nach PDC-Referenz) --- */
+.scoreboard{position:absolute;right:3vw;bottom:3.5vh;min-width:44vw;background:var(--panel);border:1px solid var(--line);box-shadow:0 1.2vh 3.4vh rgba(0,0,0,.55)}
+.sb-head{display:flex;align-items:center;background:var(--head);color:var(--dim);font-weight:500;font-size:1.9vh;padding:1vh 1.6vw}
+.sb-head .bo{flex:1}
+.sb-head .lgl{width:6vw;text-align:center}
+.sb-head .scl{width:10vw;text-align:center}
+.sb-row{display:grid;grid-template-columns:1fr 6vw 10vw;align-items:stretch;position:relative}
+.sb-row+.sb-row{border-top:1px solid var(--line)}
+.nm{font-family:"Anton",sans-serif;font-size:4.2vh;text-transform:uppercase;padding:1.3vh 1.6vw;display:flex;align-items:center;gap:1vw}
+.sb-row.at .nm{background:var(--green);color:#06130D}
+.turn{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);display:inline-block;flex:none}/* nur Zeile am Wurf */
+.lg{font-family:"Anton",sans-serif;font-size:4.2vh;display:flex;align-items:center;justify-content:center}
+.rs{font-family:"Anton",sans-serif;font-size:5vh;display:flex;align-items:center;justify-content:center;background:var(--head)}
+/* Checkout-Box haengt links aus dem Block heraus; weg, wenn der Spieler nicht auscheckbar ist */
+.co{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:flex;gap:.5vw;background:var(--red);color:#fff;font-family:"Anton",sans-serif;font-size:2vh;padding:.7vh 1vw;white-space:nowrap}
+.sb-foot{background:var(--head);color:var(--dim);font-size:1.7vh;font-weight:500;padding:.9vh 1.6vw;border-top:1px solid var(--line)}
+
+/* --- Bauchbinde: Tabelle --- */
+.ticker{height:9.5vh;background:var(--panel);border-top:3px solid var(--green);display:flex;align-items:center;overflow:hidden}
+.tag{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 2.2vw;background:var(--green);color:#06130D;font-family:"Anton",sans-serif;font-size:3.1vh;text-transform:uppercase}
+.track{display:flex;gap:4vw;white-space:nowrap;padding-left:3vw;animation:scroll 26s linear infinite}
+.ent{display:flex;align-items:baseline;gap:1vw;font-size:3.1vh}
+.ent .pl{font-family:"Anton",sans-serif;color:var(--green);font-size:3.1vh}
+.ent .pts{color:var(--dim);font-weight:500;font-size:2.3vh}.ent .pts b{font-weight:700;color:var(--chalk)}
+.ent .df{color:var(--dim);font-size:2.3vh}
+@media(prefers-reduced-motion:reduce){.track{animation:none}.live i{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="camhint">Kamerabild</div>
+  <div class="live"><i></i>Board-Cam</div>
+
+  <!-- Live-Score der aktiven Partie -->
+  <div class="scoreboard">
+    <div class="sb-head"><span class="bo">Best of 10</span><span class="lgl">Legs</span><span class="scl">Rest</span></div>
+    <div class="sb-row at"><!-- at ⇐ currentLeg.turn === playerAId -->
+      <div class="nm"><span class="turn"></span>Anna
+        <span class="co"><b>T20</b> <b>T17</b> <b>D8</b></span><!-- Checkout; entfernen wenn kein Finish moeglich -->
+      </div>
+      <div class="lg">3</div>
+      <div class="rs">127</div><!-- bind: currentLeg.remainingA -->
+    </div>
+    <div class="sb-row">
+      <div class="nm">Ben</div>
+      <div class="lg">2</div>
+      <div class="rs">284</div><!-- bind: currentLeg.remainingB -->
+    </div>
+    <div class="sb-foot">Darts WM &mdash; Gruppenphase</div>
+  </div>
+</div>
+
+<!-- Bauchbinde: standings[] (Platz, Name, Punkte, Leg-Diff); fuer nahtlosen Lauf doppelt gerendert -->
+<div class="ticker">
+  <div class="tag">Tabelle</div>
+  <div class="track">
+    <div class="ent"><span class="pl">1</span>Cem <span class="pts"><b>3</b> Pkt</span></div>
+    <div class="ent"><span class="pl">2</span>Anna <span class="pts"><b>3</b> Pkt</span></div>
+    <div class="ent"><span class="pl">3</span>Ben <span class="pts"><b>0</b> Pkt</span></div>
+    <div class="ent"><span class="pl">1</span>Cem <span class="pts"><b>3</b> Pkt</span></div>
+    <div class="ent"><span class="pl">2</span>Anna <span class="pts"><b>3</b> Pkt</span></div>
+    <div class="ent"><span class="pl">3</span>Ben <span class="pts"><b>0</b> Pkt</span></div>
+  </div>
+</div>
+</body>
+</html>

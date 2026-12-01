@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Panasonic (Live-Score)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#141210;--panel:#1E1B15;--head:#15120E;--chalk:#ECE4D1;--dim:#9A9078;--red:#E23B4E;--green:#19A974;--line:rgba(236,228,209,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:2.6vh 3vw;color:var(--dim);font-size:1.9vh}
+.top .t{font-weight:700;color:var(--chalk)}
+.top .g{margin-left:1.2vw}
+.board{flex:1;display:grid;grid-template-columns:1fr 1px 1fr}
+.divider{background:var(--line)}
+.side{display:flex;flex-direction:column;min-width:0}
+/* Namensleiste: trennt den Namen klar vom Score; am Wurf = gruen + roter Punkt */
+.namestrip{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 3vw;background:var(--head);font-family:"Anton",sans-serif;font-size:5vh;text-transform:uppercase;color:var(--chalk);white-space:nowrap;overflow:hidden}
+.side.active .namestrip{background:var(--green);color:#06130D}
+.turn{width:1.7vh;height:1.7vh;border-radius:50%;background:var(--red);flex:none}
+.score{flex:1;display:flex;align-items:center;justify-content:center;font-family:"Anton",sans-serif;font-size:34vh;line-height:1;font-feature-settings:"tnum"}
+.foot{padding:2vh 3vw 3vh;display:flex;flex-direction:column;gap:1.2vh}
+.meta{display:flex;gap:2.6vw;color:var(--dim);font-size:2.6vh;font-weight:500}
+.meta b{color:var(--chalk);font-weight:700}
+/* Checkout auf der Seite des Spielers; weg, wenn nicht auscheckbar */
+.co{font-family:"Anton",sans-serif;font-size:3.6vh;color:var(--red);display:flex;gap:1.4vw}
+/* rechte Seite spiegeln */
+.side.right .namestrip{flex-direction:row-reverse}
+.side.right .foot{align-items:flex-end}
+.side.right .meta,.side.right .co{justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="top"><span><span class="t">Darts WM</span><span class="g">Gruppenphase</span></span><span>501, Best of 10 Legs</span></div>
+<div class="board">
+
+  <div class="side active"><!-- active ⇐ currentLeg.turn === playerAId -->
+    <div class="namestrip"><span class="turn"></span>Anna</div>
+    <div class="score">127</div><!-- bind: currentLeg.remainingA -->
+    <div class="foot">
+      <div class="meta"><span>Legs <b>3</b></span><span>&#216; <b>61.4</b></span></div>
+      <div class="co"><span>T20</span><span>T17</span><span>D8</span></div><!-- Checkout Anna; entfernen wenn kein Finish -->
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="side right">
+    <div class="namestrip">Ben</div>
+    <div class="score">284</div><!-- bind: currentLeg.remainingB -->
+    <div class="foot">
+      <div class="meta"><span>Legs <b>2</b></span><span>&#216; <b>52.1</b></span></div>
+      <!-- kein Checkout: Ben nicht auscheckbar -->
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
