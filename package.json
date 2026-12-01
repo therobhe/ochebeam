@@ -1,0 +1,13 @@
+{
+  "name": "ochecast",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Darts-WM — selbstgehostete Turnier-App (X01, Jeder-gegen-jeden) mit Live-Anzeigen im LAN",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
