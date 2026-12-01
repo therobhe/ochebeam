@@ -59,7 +59,10 @@
     return legs + ' Legs';
   }
 
-  /** standings → [{ place, name, points }]; gleiche Punkte + legDiff = gleicher Platz. */
+  /**
+   * standings → [{ place, playerId, name, legDiff, points }] in Tabellen-Reihenfolge.
+   * Gleiche Punkte + gleiche legDiff = gleicher Platz (z. B. 1, 1, 3).
+   */
   function places(standings) {
     var result = [];
     for (var i = 0; i < standings.length; i++) {
@@ -68,11 +71,20 @@
       var shared = prev && prev.points === row.points && prev.legDiff === row.legDiff;
       result.push({
         place: shared ? result[i - 1].place : i + 1,
+        playerId: row.playerId,
         name: row.name,
+        legDiff: row.legDiff,
         points: row.points,
       });
     }
     return result;
+  }
+
+  /** Leg-Differenz mit Vorzeichen: „+4", „−2" (echtes Minuszeichen), „0". */
+  function formatLegDiff(diff) {
+    if (diff > 0) return '+' + diff;
+    if (diff < 0) return '−' + Math.abs(diff);
+    return '0';
   }
 
   /** textContent nur bei Änderung setzen (kein unnötiges Repaint auf TVs). */
@@ -153,6 +165,7 @@
     formatAverage: formatAverage,
     legInfo: legInfo,
     places: places,
+    formatLegDiff: formatLegDiff,
     setText: setText,
     renderCheckout: renderCheckout,
   };

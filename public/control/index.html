@@ -60,6 +60,7 @@
     <div class="setup" id="setupInfo"></div>
   </section>
 
+  <div class="main">
   <section class="match">
     <div class="empty" id="noMatch">Links eine Partie wählen — sie wird dann auf den Anzeigen gezeigt.</div>
 
@@ -118,6 +119,25 @@
       </div>
     </div>
   </section>
+
+  <!-- Tabelle: standings (Spec 6.6) — Platz, Spieler, Leg-Differenz, Punkte -->
+  <section class="match table-card" aria-labelledby="standingsTitle">
+    <div class="ptitle" id="standingsTitle">Tabelle</div>
+    <div class="tbl">
+      <table class="standings">
+        <thead>
+          <tr>
+            <th scope="col" class="pos">Pos.</th>
+            <th scope="col">Spieler</th>
+            <th scope="col" class="num" title="Leg-Differenz über alle Partien">Legs</th>
+            <th scope="col" class="num">Punkte</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </section>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="alert" hidden></div>

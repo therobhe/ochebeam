@@ -99,7 +99,8 @@
 
   function renderTicker(standings, force) {
     var entries = R.places(standings);
-    var key = JSON.stringify(entries);
+    // Nur was die Bauchbinde zeigt (Platz, Name, Punkte) — legDiff-Änderungen starten den Lauf nicht neu
+    var key = JSON.stringify(entries.map(function (e) { return [e.place, e.name, e.points]; }));
     if (key === tickerKey && !force) return; // Lauf nicht bei jedem Wurf neu starten
     tickerKey = key;
 

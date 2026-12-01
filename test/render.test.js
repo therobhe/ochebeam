@@ -1,0 +1,37 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// public/shared/render.js ist ein Browser-Skript (hängt sich an window) — in einer Sandbox laden.
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(new URL('../public/shared/render.js', import.meta.url), 'utf8'), sandbox);
+const { places, formatLegDiff } = sandbox.window.DartsRender;
+
+const row = (playerId, points, legDiff) => ({ playerId, name: playerId.toUpperCase(), points, legDiff });
+
+describe('render.places', () => {
+  test('liefert Platz, Spieler, legDiff und Punkte in Tabellen-Reihenfolge', () => {
+    assert.deepEqual(JSON.parse(JSON.stringify(places([row('c', 3, 4), row('a', 3, 2), row('b', 0, -6)]))), [
+      { place: 1, playerId: 'c', name: 'C', legDiff: 4, points: 3 },
+      { place: 2, playerId: 'a', name: 'A', legDiff: 2, points: 3 },
+      { place: 3, playerId: 'b', name: 'B', legDiff: -6, points: 0 },
+    ]);
+  });
+
+  test('gleiche Punkte und gleiche legDiff teilen sich den Platz', () => {
+    const result = places([row('a', 2, 1), row('b', 2, 1), row('c', 2, 0), row('d', 0, -2), row('e', 0, -2)]);
+    assert.deepEqual(
+      Array.from(result, (r) => r.place),
+      [1, 1, 3, 4, 4],
+    );
+  });
+});
+
+describe('render.formatLegDiff', () => {
+  test('Vorzeichen mit echtem Minuszeichen', () => {
+    assert.equal(formatLegDiff(4), '+4');
+    assert.equal(formatLegDiff(-2), '−2');
+    assert.equal(formatLegDiff(0), '0');
+  });
+});
