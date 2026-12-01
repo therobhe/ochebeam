@@ -24,7 +24,7 @@ Der Server läuft auf einem Rechner. TVs, Handys und Laptops sind reine Browser-
 |---|---|---|
 | `/control` | **Steuerpult**: Turnier einrichten, Partien wählen, Aufnahmen eintragen, Undo | ✅ einzige Schreib-Oberfläche |
 | `/livescore` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
-| `/lounge` | Kamerabild vollflächig, Scoreboard-Block, Tabelle als Laufband | — |
+| `/lounge` | Kamerabild vollflächig (zwei Kameras: Splitscreen Board/Spieler), Scoreboard-Block, Tabelle als Laufband | — |
 | `/table` | Tabelle und Übersicht aller Spiele als eigene Seite (TV oder Handy) | — |
 
 Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/livescore` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers.
@@ -58,6 +58,7 @@ Darts-WM Server läuft auf Port 3000 (State: …/state.json)
 {
   "port": 3000,
   "cameraStreamUrl": "http://<handy-ip>:8080/video",
+  "playerCameraStreamUrl": "http://<player-cam-ip>:8080/video",
   "allowRemoteControl": false
 }
 ```
@@ -65,7 +66,8 @@ Darts-WM Server läuft auf Port 3000 (State: …/state.json)
 | Feld | Bedeutung |
 |---|---|
 | `port` | HTTP- und WebSocket-Port. |
-| `cameraStreamUrl` | Kamera-Stream für `/lounge`, am einfachsten MJPEG (z. B. aus einer IP-Webcam-App auf dem Handy). Das Bild geht direkt vom Handy an den TV, nicht über den Server. Solange der Platzhalter mit `<…>` drinsteht, zeigt die Lounge nur „Kamerabild". |
+| `cameraStreamUrl` | **Board-Cam** für `/lounge`, am einfachsten MJPEG (z. B. aus einer IP-Webcam-App auf dem Handy). Das Bild geht direkt von der Kamera an den TV, nicht über den Server. Solange der Platzhalter mit `<…>` drinsteht, gilt die Kamera als nicht eingerichtet. |
+| `playerCameraStreamUrl` | **Player Cam** (optional), gleiche Anforderungen wie oben. Liefern beide Kameras ein Bild, zeigt die Lounge einen Splitscreen (Board-Cam links, Player Cam rechts). Liefert nur eine ein Bild, läuft diese im Vollbild; liefert keine, steht dort „Kamerabild". Fällt eine Kamera aus oder kommt dazu, wechselt die Lounge automatisch. |
 | `allowRemoteControl` | `false` (Standard): Nur Verbindungen vom Server-Rechner selbst dürfen Befehle senden. `true`: Steuern auch von anderen Geräten im Netz, z. B. einem Tablet. Dann kann jeder im WLAN mitschreiben. |
 
 Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/zu/state.json`.
@@ -73,7 +75,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 ## Am Turniertag
 
 1. **Server-Rechner:** Im Router eine feste LAN-IP reservieren (oder `<rechnername>.local` nutzen), damit die Lesezeichen auf den TVs gültig bleiben. Dann `npm start`.
-2. **Handy-Kamera:** Eine IP-Kamera-App starten, die einen MJPEG-Stream im LAN liefert, und deren URL als `cameraStreamUrl` eintragen. `config.json` wird nur beim Start gelesen: nach Änderungen den Server neu starten.
+2. **Kameras:** Board-Cam und ggf. Player Cam müssen einen MJPEG-Stream im LAN liefern (IP-Kamera oder IP-Kamera-App auf dem Handy); die URLs als `cameraStreamUrl` bzw. `playerCameraStreamUrl` eintragen. `config.json` wird nur beim Start gelesen: nach Änderungen den Server neu starten.
 3. **TVs:** `http://<server-ip>:3000/livescore` bzw. `/lounge` einmal öffnen, als Startseite oder Lesezeichen speichern und im Vollbild- oder Kiosk-Modus anzeigen. Die Seiten sind in Viewport-Einheiten gebaut und overscan-sicher.
 4. **Internet:** Die Schriften (Anton, Hanken Grotesk) kommen von Google Fonts. Ohne Internet funktioniert alles, sieht aber mit Systemschriften anders aus.
 
@@ -185,6 +187,6 @@ Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzei
 |---|---|
 | Steuerpult meldet „Nur /control auf dem Mac darf Befehle senden" | Über `http://localhost:<port>/control` öffnen, nicht über die LAN-IP. Oder `allowRemoteControl: true` setzen. |
 | TV zeigt „Keine Verbindung" | Server läuft? Gleiches WLAN? Stimmt die IP? Die Seite verbindet sich selbst neu, sobald der Server erreichbar ist. |
-| Kein Kamerabild in der Lounge | Läuft die Kamera-App? Stimmt `cameraStreamUrl`? Sie muss direkt auf den MJPEG-Stream zeigen (z. B. `…/video/mjpeg`), nicht auf die Startseite der App. HTTPS mit selbstsigniertem Zertifikat blockiert der Browser ohne Meldung, also in der App auf HTTP umstellen. Die URL im Browser des TVs direkt testen. Die Lounge versucht es alle 5 Sekunden erneut. |
+| Kein Kamerabild in der Lounge (oder kein Splitscreen) | Läuft die Kamera bzw. Kamera-App? Stimmen `cameraStreamUrl` und `playerCameraStreamUrl`? Sie muss direkt auf den MJPEG-Stream zeigen (z. B. `…/video/mjpeg`), nicht auf die Startseite der App. HTTPS mit selbstsigniertem Zertifikat blockiert der Browser ohne Meldung, also in der App auf HTTP umstellen. Die URL im Browser des TVs direkt testen. Die Lounge versucht es alle 5 Sekunden erneut, für jede Kamera einzeln. |
 | Port belegt | Anderen `port` in `config.json` eintragen oder `PORT=4000 npm start`. |
 | Schriften sehen anders aus | Kein Internetzugang für Google Fonts. Funktional ohne Auswirkung. |

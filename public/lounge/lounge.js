@@ -1,49 +1,88 @@
 /*
- * /lounge — read-only: Kamerabild + Scoreboard-Block + Tabellen-Bauchbinde (Spec 9.3).
+ * /lounge — read-only: Kamerabild(er) + Scoreboard-Block + Tabellen-Bauchbinde (Spec 9.3).
  * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
- * Das Kamerabild kommt direkt vom Smartphone (cameraStreamUrl), nicht über den Server.
+ * Die Kamerabilder kommen direkt von den IP-Kameras (cameraStreamUrl = Board-Cam,
+ * playerCameraStreamUrl = Player Cam), nicht über den Server.
  */
 (function () {
   'use strict';
   var R = window.DartsRender;
 
-  // ---------------------------------------------------------------- Kamera
-  var cam = document.getElementById('cam');
-  var liveBadge = document.getElementById('liveBadge');
+  // --------------------------------------------------------------- Kameras
+  // Board-Cam (cameraStreamUrl) und Player Cam (playerCameraStreamUrl).
+  // Beide live -> Splitscreen, eine live -> Vollbild, keine -> Fallback „Kamerabild".
+  var stage = document.getElementById('stage');
   var CAMERA_RETRY_MS = 5000;
+  var CAMERA_POLL_MS = 500;
+  var cameras = [];
 
-  function startCamera(url) {
+  function layoutCameras() {
+    var liveCount = 0;
+    cameras.forEach(function (camera) {
+      camera.slot.classList.toggle('off', !camera.live);
+      if (camera.live) liveCount++;
+    });
+    stage.classList.toggle('split', liveCount === 2);
+  }
+
+  function startCamera(slotId, url) {
     // Platzhalter aus config.json ("http://<handy-ip>:8080/video") ignorieren
     if (!url || url.indexOf('<') !== -1) return;
+    var slot = document.getElementById(slotId);
+    var img = slot.querySelector('.cam');
+    var camera = { slot: slot, live: false };
+    var poll = null;
+    cameras.push(camera);
     load();
 
+    function setLive(live) {
+      if (camera.live === live) return;
+      camera.live = live;
+      layoutCameras();
+    }
+
+    // Erst mit dem ersten Bild als live zählen — sonst stünde bei einer nicht
+    // erreichbaren Kamera eine leere Bildhälfte im Splitscreen. Bei MJPEG feuert
+    // `load` nicht in jedem Browser verlässlich, daher zusätzlich naturalWidth prüfen.
     function load() {
-      cam.onerror = function () {
-        cam.hidden = true;
-        liveBadge.hidden = true;
+      img.onload = function () {
+        clearInterval(poll);
+        setLive(true);
+      };
+      img.onerror = function () {
+        clearInterval(poll);
+        setLive(false);
         setTimeout(retry, CAMERA_RETRY_MS);
       };
-      cam.hidden = false;
-      liveBadge.hidden = false;
-      cam.src = url;
+      img.src = url;
+      poll = setInterval(function () {
+        if (img.naturalWidth > 0) {
+          clearInterval(poll);
+          setLive(true);
+        }
+      }, CAMERA_POLL_MS);
     }
 
     // Neuer Versuch mit frischem <img> und unveränderter URL: Keinen
     // Cache-Buster anhängen — Kamera-Apps werten Query-Parameter oft als
     // Einstellungsbefehl und liefern dann "OK" statt des Streams.
     function retry() {
-      var fresh = cam.cloneNode(false);
+      var fresh = img.cloneNode(false);
       fresh.removeAttribute('src');
-      cam.onerror = null;
-      cam.parentNode.replaceChild(fresh, cam);
-      cam = fresh;
+      img.onload = null;
+      img.onerror = null;
+      img.parentNode.replaceChild(fresh, img);
+      img = fresh;
       load();
     }
   }
 
   fetch('/api/config')
     .then(function (res) { return res.json(); })
-    .then(function (config) { startCamera(config.cameraStreamUrl); })
+    .then(function (config) {
+      startCamera('slotBoard', config.cameraStreamUrl);
+      startCamera('slotPlayer', config.playerCameraStreamUrl);
+    })
     .catch(function () { /* ohne Kamera: nur Score + Tabelle */ });
 
   // ------------------------------------------------------------ Scoreboard

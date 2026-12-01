@@ -157,6 +157,22 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     }
   });
 
+  test('GET /api/config liefert beide Kamera-URLs (leer, wenn nicht gesetzt)', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/api/config`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { cameraStreamUrl: '', playerCameraStreamUrl: '' });
+
+    const cams = createServer({
+      config: { cameraStreamUrl: 'http://board/video', playerCameraStreamUrl: 'http://player/video' },
+      stateFile,
+      log: silent,
+    });
+    const { port: camsPort } = await cams.listen(0, '127.0.0.1');
+    const body = await (await fetch(`http://127.0.0.1:${camsPort}/api/config`)).json();
+    assert.deepEqual(body, { cameraStreamUrl: 'http://board/video', playerCameraStreamUrl: 'http://player/video' });
+    await cams.close();
+  });
+
   test('GET /api/state liefert den Client-STATE', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/state`);
     assert.equal(res.status, 200);

@@ -18,7 +18,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const DEFAULT_SERVER_CONFIG = Object.freeze({
   port: 3000,
-  cameraStreamUrl: '',
+  cameraStreamUrl: '', // Board-Cam
+  playerCameraStreamUrl: '', // Player Cam (optional, zweite Kamera für den Splitscreen)
   // Befehle werden nur von Verbindungen auf dem Mac selbst angenommen
   // (/control läuft dort). Auf true setzen, um von anderen Geräten zu steuern.
   allowRemoteControl: false,
@@ -46,7 +47,12 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
   const app = express();
   app.disable('x-powered-by');
   app.get('/api/state', (_req, res) => res.json(toClientState(state)));
-  app.get('/api/config', (_req, res) => res.json({ cameraStreamUrl: config.cameraStreamUrl }));
+  app.get('/api/config', (_req, res) =>
+    res.json({
+      cameraStreamUrl: config.cameraStreamUrl || '',
+      playerCameraStreamUrl: config.playerCameraStreamUrl || '',
+    }),
+  );
   app.use(express.static(path.join(ROOT, 'public'))); // Oberflächen folgen in Phase 3
 
   const server = http.createServer(app);
