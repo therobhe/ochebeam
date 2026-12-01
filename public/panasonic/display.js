@@ -24,8 +24,12 @@
   }
 
   var sides = { A: bindSide('sideA'), B: bindSide('sideB') };
+  var detect180 = R.create180Detector();
 
   function render(state) {
+    var thrower = detect180.check(state);
+    if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));
+
     var match = R.activeMatch(state);
     var config = state.config;
 
@@ -54,5 +58,12 @@
     });
   }
 
-  window.DartsWS.connect({ role: 'display', onState: render });
+  window.DartsWS.connect({
+    role: 'display',
+    onState: render,
+    onStatus: function (status) {
+      // Nach (Re-)Connect kein Nachfeiern alter 180er
+      if (status === 'open') detect180.reset();
+    },
+  });
 })();

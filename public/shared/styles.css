@@ -15,6 +15,36 @@
 /* hidden muss auch gegen display:flex/grid der Komponenten gewinnen */
 [hidden] { display: none !important; }
 
+/* 180-Vollbild-Effekt (effects.js): 3 Pulse à 1 s = 3 s, liegt über Kamera und Score */
+.max180 {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(20, 18, 16, .94);
+  color: var(--chalk);
+  font-family: "Anton", sans-serif; text-transform: uppercase;
+  pointer-events: none;
+}
+.max180 .num {
+  font-size: 48vh; line-height: .9; letter-spacing: .02em;
+  font-feature-settings: "tnum";
+  text-shadow: 0 1vh 4vh rgba(0, 0, 0, .45);
+}
+.max180 .who { font-size: 8vh; line-height: 1.1; margin-top: 6vh; letter-spacing: .04em; }
+.max180.on { animation: max180-bg 1s ease-in-out 3; }
+.max180.on .num { animation: max180-num 1s ease-in-out 3; }
+@keyframes max180-bg {
+  0%, 100% { background-color: rgba(20, 18, 16, .94); box-shadow: inset 0 0 0 0 rgba(226, 59, 78, 0); }
+  50%      { background-color: rgba(226, 59, 78, .94); box-shadow: inset 0 0 0 2.4vh var(--green); }
+}
+@keyframes max180-num {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .max180.on, .max180.on .num { animation: none; }
+  .max180.on { background-color: rgba(226, 59, 78, .94); }
+}
+
 /* Verbindungs-Hinweis (ws-client.js blendet ihn ein/aus) */
 .offline {
   position: fixed; top: 1.2vh; right: 1.2vw; z-index: 50;

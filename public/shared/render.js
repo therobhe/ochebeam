@@ -97,7 +97,56 @@
     }
   }
 
+  /**
+   * Erkennt eine gerade eingegebene 180 in der aktiven Partie, indem jeder neue
+   * STATE mit dem vorigen verglichen wird. check(state) liefert die playerId des
+   * Werfers oder null.
+   *
+   * - Auslöser: genau eine neue, nicht gebustete Aufnahme mit 180 im selben Leg,
+   *   oder ein neuer Finish mit 180 (pendingFinish, z. B. Single-Out von 180).
+   * - Kein Auslöser beim ersten STATE (Seitenaufruf, nach reset() bei Reconnect),
+   *   bei Partie- oder Leg-Wechsel und bei UNDO.
+   */
+  function create180Detector() {
+    var last = null;
+
+    function snapshot(state) {
+      var match = activeMatch(state);
+      var leg = match ? match.currentLeg : null;
+      if (!leg) return null;
+      return {
+        matchId: match.id,
+        legIndex: leg.legIndex,
+        visits: leg.visits.length,
+        pending: !!leg.pendingFinish,
+      };
+    }
+
+    return {
+      check: function (state) {
+        var prev = last;
+        var next = snapshot(state);
+        last = next;
+        if (!prev || !next || prev.matchId !== next.matchId || prev.legIndex !== next.legIndex) return null;
+
+        var leg = activeMatch(state).currentLeg;
+        if (next.visits === prev.visits + 1) {
+          var visit = leg.visits[leg.visits.length - 1];
+          if (visit.sum === 180 && !visit.bust) return visit.playerId;
+        }
+        if (next.pending && !prev.pending && leg.pendingFinish.sum === 180) {
+          return leg.pendingFinish.playerId;
+        }
+        return null;
+      },
+      reset: function () {
+        last = null;
+      },
+    };
+  }
+
   global.DartsRender = {
+    create180Detector: create180Detector,
     activeMatch: activeMatch,
     playerName: playerName,
     sideView: sideView,
