@@ -102,7 +102,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 - **Anwurf:** Leg 1 wird gewählt, danach wird strikt abgewechselt, unabhängig davon, wer das Leg gewonnen hat.
 - **3-Dart-Average:** über die ganze Partie, `Punkte ÷ Darts × 3`.
 - **Checkout-Vorschlag:** erscheint, sobald ein Spieler mit höchstens 3 Darts auschecken kann, unter Beachtung seiner Out-Regel. Weniger Darts gehen vor, dann der höchste erste Dart.
-- **Tabelle:** Sieg 2, Remis 1, Niederlage 0 Punkte. Sortiert nach Punkten, dann Leg-Differenz, dann Name. Gleiche Punkte und gleiche Leg-Differenz teilen sich den Platz. Die Spalte **AVG** zeigt den Turnier-Average eines Spielers über alle bisher geworfenen Aufnahmen, inklusive der laufenden Partie; er fließt nicht in die Sortierung ein.
+- **Tabelle:** Sieg 2, Remis 1, Niederlage 0 Punkte. Sortiert nach Punkten, dann Leg-Differenz, dann Name. Gleiche Punkte und gleiche Leg-Differenz teilen sich den Platz. Die Spalte **Spiele** zählt die beendeten Partien eines Spielers. Die Spalte **AVG** zeigt den Turnier-Average eines Spielers über alle bisher geworfenen Aufnahmen, inklusive der laufenden Partie; er fließt nicht in die Sortierung ein.
 
 ## Neues Turnier
 

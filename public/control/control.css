@@ -87,7 +87,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .standings th{font-size:.82rem;padding:.6rem 1.1rem}
 .standings td{padding:.55rem 1.1rem}
 .standings .pos{width:5rem}
-.standings .num{width:6rem}
+.standings .num{width:5.5rem}
 .standings td.pos,.standings td.pts{font-size:1.25rem}
 
 /* Meldungen vom Server (ERROR) und Hinweise */
