@@ -1,0 +1,157 @@
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import WebSocket from 'ws';
+import { createServer } from '../server/index.js';
+
+const silent = { log() {}, warn() {}, error() {} };
+
+/** WS-Client mit Nachrichten-Warteschlange. */
+function connect(port, role) {
+  const url = `ws://127.0.0.1:${port}/ws${role ? `?role=${role}` : ''}`;
+  const ws = new WebSocket(url);
+  const queue = [];
+  const waiters = [];
+  ws.on('message', (data) => {
+    const msg = JSON.parse(data.toString());
+    const waiter = waiters.shift();
+    if (waiter) waiter(msg);
+    else queue.push(msg);
+  });
+  ws.next = () =>
+    queue.length
+      ? Promise.resolve(queue.shift())
+      : new Promise((resolve) => waiters.push(resolve));
+  ws.command = (type, payload = {}) => {
+    ws.send(JSON.stringify({ type, payload }));
+    return ws.next();
+  };
+  return new Promise((resolve, reject) => {
+    ws.once('open', () => resolve(ws));
+    ws.once('error', reject);
+  });
+}
+
+describe('server — WebSocket-Protokoll (Spec 8)', () => {
+  let dir, stateFile, srv, port;
+
+  before(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-server-'));
+    stateFile = path.join(dir, 'state.json');
+    srv = createServer({ config: { allowRemoteControl: false }, stateFile, log: silent });
+    ({ port } = await srv.listen(0, '127.0.0.1'));
+  });
+
+  after(async () => {
+    await srv.close();
+    fs.rmSync(dir, { recursive: true });
+  });
+
+  test('beim Connect sofort voller STATE', async () => {
+    const display = await connect(port);
+    const msg = await display.next();
+    assert.equal(msg.type, 'STATE');
+    assert.equal(msg.state.phase, 'setup');
+    display.close();
+  });
+
+  test('Command → Broadcast an alle + state.json persistiert', async () => {
+    const control = await connect(port, 'control');
+    const display = await connect(port);
+    await control.next();
+    await display.next();
+
+    const reply = await control.command('ADD_PLAYER', { name: 'Anna', doubleOut: true });
+    assert.equal(reply.type, 'STATE');
+    assert.equal(reply.state.players[0].name, 'Anna');
+
+    const pushed = await display.next();
+    assert.deepEqual(pushed, reply);
+
+    const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    assert.equal(saved.players[0].name, 'Anna');
+
+    control.close();
+    display.close();
+  });
+
+  test('ungültiger Command → ERROR nur an den Sender, kein Broadcast', async () => {
+    const control = await connect(port, 'control');
+    const display = await connect(port);
+    await control.next();
+    await display.next();
+
+    const reply = await control.command('ENTER_VISIT', { matchId: 'm1', sum: 999 });
+    assert.equal(reply.type, 'ERROR');
+    assert.match(reply.message, /Turnier/);
+
+    const broken = await new Promise((resolve) => {
+      control.send('kein json');
+      control.next().then(resolve);
+    });
+    assert.deepEqual(broken, { type: 'ERROR', message: 'Ungültiges JSON.' });
+
+    // Danach kommt beim Display als Nächstes der STATE des nächsten gültigen Commands.
+    await control.command('SETUP_TOURNAMENT', { startScore: 170, legsPerMatch: 1 });
+    const next = await display.next();
+    assert.equal(next.type, 'STATE');
+    assert.equal(next.state.config.startScore, 170);
+
+    control.close();
+    display.close();
+  });
+
+  test('Anzeigen (ohne role=control) dürfen nicht schreiben', async () => {
+    const display = await connect(port, 'display');
+    await display.next();
+    const reply = await display.command('ADD_PLAYER', { name: 'Eve' });
+    assert.equal(reply.type, 'ERROR');
+    assert.equal(srv.getState().players.some((p) => p.name === 'Eve'), false);
+    display.close();
+  });
+
+  test('kompletter Ablauf inkl. Finish-Abfrage, UNDO und Reconnect', async () => {
+    const control = await connect(port, 'control');
+    await control.next();
+    await control.command('ADD_PLAYER', { name: 'Ben' });
+    let { state } = await control.command('START_TOURNAMENT');
+    assert.equal(state.phase, 'running');
+
+    const m = state.matches[0];
+    await control.command('SET_ACTIVE_MATCH', { matchId: m.id });
+    await control.command('START_MATCH', { matchId: m.id, firstLegStarterId: m.playerBId });
+    ({ state } = await control.command('ENTER_VISIT', { matchId: m.id, sum: 170 }));
+    assert.ok(state.matches[0].currentLeg.pendingFinish);
+
+    ({ state } = await control.command('UNDO', { matchId: m.id }));
+    assert.equal(state.matches[0].currentLeg.pendingFinish, null);
+
+    await control.command('ENTER_VISIT', { matchId: m.id, sum: 170 });
+    ({ state } = await control.command('CONFIRM_CHECKOUT', { matchId: m.id, dartsUsed: 2 }));
+    assert.equal(state.matches[0].status, 'finished');
+    assert.equal(state.standings[0].playerId, m.playerBId);
+    assert.equal(state.matches[0].averageB, 255);
+
+    // Reconnect (z. B. TV aus dem Standby) bekommt den vollen aktuellen STATE.
+    const tv = await connect(port);
+    const snapshot = await tv.next();
+    assert.deepEqual(snapshot.state, state);
+    tv.close();
+    control.close();
+  });
+
+  test('Neustart lädt state.json (Absturz-Wiederherstellung)', async () => {
+    const restarted = createServer({ config: {}, stateFile, log: silent });
+    assert.deepEqual(restarted.getState(), srv.getState());
+    await restarted.close();
+  });
+
+  test('GET /api/state liefert den Client-STATE', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/api/state`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.phase, srv.getState().phase);
+  });
+});

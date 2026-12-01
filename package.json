@@ -8,6 +8,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node server/index.js",
+    "cmd": "node scripts/send.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "ws": "^8.23.1"
   }
 }
