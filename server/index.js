@@ -166,6 +166,8 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
   }, heartbeatMs);
   heartbeat.unref();
 
+  let closing = null;
+
   return {
     app,
     server,
@@ -180,10 +182,23 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
         });
       });
     },
+    /**
+     * Server beenden. Wartet nicht auf offene Verbindungen: Ein TV, der mitten in einer
+     * Anfrage in den Standby ging, hielte server.close() sonst bis zum Timeout auf.
+     * Der Spielstand ist nach jedem Befehl schon gespeichert, hartes Trennen ist sicher.
+     * Mehrfach aufrufbar (mehrmals Strg+C): Alle Aufrufe bekommen dasselbe Promise.
+     */
     close() {
+      if (closing) return closing;
       clearInterval(heartbeat);
       for (const ws of wss.clients) ws.terminate();
-      return new Promise((resolve) => wss.close(() => server.close(() => resolve())));
+      closing = new Promise((resolve) => {
+        wss.close(() => {
+          server.close(() => resolve());
+          server.closeAllConnections();
+        });
+      });
+      return closing;
     },
   };
 }
@@ -218,8 +233,14 @@ async function main() {
   }
   console.log(`  WebSocket: ws://localhost:${port}/ws?role=control`);
 
+  // Nur einmal beenden: Bei `npm start` kommt Strg+C doppelt an (Terminal + npm leitet weiter).
+  // Spielstand ist nach jedem Befehl gespeichert — hängt das Beenden doch, nach 3 s hart raus.
+  let stopping = false;
   const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
     console.log('\nServer wird beendet …');
+    setTimeout(() => process.exit(0), 3000).unref();
     await app.close();
     process.exit(0);
   };

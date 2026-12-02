@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import net from 'node:net';
 import WebSocket from 'ws';
 import { createServer } from '../server/index.js';
 
@@ -237,5 +238,52 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.phase, srv.getState().phase);
+  });
+});
+
+describe('server — Beenden', () => {
+  let dir;
+  before(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-close-'));
+  });
+  after(() => fs.rmSync(dir, { recursive: true }));
+
+  /** „TV", der eine Anfrage beginnt und dann verstummt (Standby mitten im Request). */
+  async function hangingClient(port) {
+    const tv = net.connect(port, '127.0.0.1');
+    tv.on('error', () => {});
+    await new Promise((resolve) => tv.once('connect', resolve));
+    tv.write('GET /lounge/ HTTP/1.1\r\nHost: tv\r\n'); // Header nie abgeschlossen
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return tv;
+  }
+
+  /** Rennt gegen eine Frist: hängt close(), schlägt der Test fehl statt ewig zu warten. */
+  const within = (ms, promise) =>
+    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`hängt > ${ms} ms`)), ms))]);
+
+  test('close() wartet nicht auf hängende HTTP-Verbindungen (z. B. TV mitten im Request im Standby)', async () => {
+    const srv = createServer({ config: {}, stateFile: path.join(dir, 'a.json'), log: silent });
+    const { port } = await srv.listen(0, '127.0.0.1');
+    const tv = await hangingClient(port);
+    await within(2000, srv.close());
+    tv.destroy();
+  });
+
+  test('close() mehrfach (mehrmals Strg+C): gleiches Ergebnis, keine Listener-Häufung', async () => {
+    const srv = createServer({ config: {}, stateFile: path.join(dir, 'b.json'), log: silent });
+    const { port } = await srv.listen(0, '127.0.0.1');
+    const tv = await hangingClient(port);
+    const closing = [];
+    for (let i = 0; i < 12; i++) {
+      closing.push(srv.close());
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.ok(srv.server.listenerCount('close') <= 1, `${srv.server.listenerCount('close')} close-Listener`);
+    try {
+      await within(2000, Promise.all(closing));
+    } finally {
+      tv.destroy();
+    }
   });
 });
