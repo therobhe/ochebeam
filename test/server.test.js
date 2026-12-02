@@ -9,7 +9,7 @@ import { createServer } from '../server/index.js';
 
 const silent = { log() {}, warn() {}, error() {} };
 
-/** WS-Client mit Nachrichten-Warteschlange. */
+/** WS client with a message queue. */
 function connect(port, role, options) {
   const url = `ws://127.0.0.1:${port}/ws${role ? `?role=${role}` : ''}`;
   const ws = new WebSocket(url, options);
@@ -35,7 +35,7 @@ function connect(port, role, options) {
   });
 }
 
-describe('server — WebSocket-Protokoll (Spec 8)', () => {
+describe('server — WebSocket protocol (spec 8)', () => {
   let dir, stateFile, srv, port;
 
   before(async () => {
@@ -50,7 +50,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     fs.rmSync(dir, { recursive: true });
   });
 
-  test('beim Connect sofort voller STATE', async () => {
+  test('full STATE right away on connect', async () => {
     const display = await connect(port);
     const msg = await display.next();
     assert.equal(msg.type, 'STATE');
@@ -58,7 +58,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     display.close();
   });
 
-  test('Command → Broadcast an alle + state.json persistiert', async () => {
+  test('command → broadcast to everyone + state.json persisted', async () => {
     const control = await connect(port, 'control');
     const display = await connect(port);
     await control.next();
@@ -78,7 +78,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     display.close();
   });
 
-  test('ungültiger Command → ERROR nur an den Sender, kein Broadcast', async () => {
+  test('invalid command → ERROR to the sender only, no broadcast', async () => {
     const control = await connect(port, 'control');
     const display = await connect(port);
     await control.next();
@@ -86,15 +86,15 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
 
     const reply = await control.command('ENTER_VISIT', { matchId: 'm1', sum: 999 });
     assert.equal(reply.type, 'ERROR');
-    assert.match(reply.message, /Turnier/);
+    assert.match(reply.message, /tournament/);
 
     const broken = await new Promise((resolve) => {
-      control.send('kein json');
+      control.send('not json');
       control.next().then(resolve);
     });
-    assert.deepEqual(broken, { type: 'ERROR', message: 'Ungültiges JSON.' });
+    assert.deepEqual(broken, { type: 'ERROR', message: 'Invalid JSON.' });
 
-    // Danach kommt beim Display als Nächstes der STATE des nächsten gültigen Commands.
+    // The next thing the display receives is the STATE of the next valid command.
     await control.command('SETUP_TOURNAMENT', { startScore: 170, legsPerMatch: 1 });
     const next = await display.next();
     assert.equal(next.type, 'STATE');
@@ -104,7 +104,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     display.close();
   });
 
-  test('Anzeigen (ohne role=control) dürfen nicht schreiben', async () => {
+  test('displays (without role=control) may not write', async () => {
     const display = await connect(port, 'display');
     await display.next();
     const reply = await display.command('ADD_PLAYER', { name: 'Eve' });
@@ -113,7 +113,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     display.close();
   });
 
-  test('/control aus fremder Website (anderer Origin) darf nicht schreiben', async () => {
+  test('/control from a foreign website (different origin) may not write', async () => {
     const control = await connect(port, 'control', { origin: 'https://evil.example' });
     await control.next();
     const reply = await control.command('ADD_PLAYER', { name: 'Mallory' });
@@ -122,16 +122,16 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     control.close();
   });
 
-  test('DNS-Rebinding: fremde Domain mit passendem Host-Header darf nicht schreiben', async () => {
+  test('DNS rebinding: a foreign domain with a matching Host header may not write', async () => {
     const host = `evil.example:${port}`;
     const control = await connect(port, 'control', { origin: `http://${host}`, headers: { host } });
     await control.next();
-    const reply = await control.command('SETUP_TOURNAMENT', {}); // wäre gültig, darf aber nicht durch
+    const reply = await control.command('SETUP_TOURNAMENT', {}); // would be valid, but must not get through
     assert.equal(reply.type, 'ERROR');
     control.close();
   });
 
-  test('/control über localhost (gleicher Origin) darf schreiben', async () => {
+  test('/control via localhost (same origin) may write', async () => {
     for (const origin of [`http://127.0.0.1:${port}`, `http://localhost:${port}`]) {
       const host = new URL(origin).host;
       const control = await connect(port, 'control', { origin, headers: { host } });
@@ -142,7 +142,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     }
   });
 
-  test('allowRemoteControl: LAN-Adresse mit gleichem Origin ja, fremde Website nein', async () => {
+  test('allowRemoteControl: LAN address with the same origin yes, foreign website no', async () => {
     const remote = createServer({ config: { allowRemoteControl: true }, stateFile: path.join(dir, 'remote.json'), log: silent });
     const { port: remotePort } = await remote.listen(0, '127.0.0.1');
     const host = `192.168.1.20:${remotePort}`;
@@ -155,11 +155,11 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
       await evil.next();
       assert.equal((await evil.command('SETUP_TOURNAMENT', {})).type, 'ERROR');
     } finally {
-      await remote.close(); // beendet auch die Client-Verbindungen
+      await remote.close(); // also closes the client connections
     }
   });
 
-  test('Server schickt regelmäßig HEARTBEAT (Watchdog der Anzeigen)', async () => {
+  test('server sends HEARTBEAT regularly (watchdog of the displays)', async () => {
     const beating = createServer({ config: {}, stateFile: path.join(dir, 'beat.json'), log: silent, heartbeatMs: 20 });
     const { port: beatPort } = await beating.listen(0, '127.0.0.1');
     try {
@@ -172,7 +172,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     }
   });
 
-  test('kompletter Ablauf inkl. Finish-Abfrage, UNDO und Reconnect', async () => {
+  test('complete flow including finish prompt, UNDO and reconnect', async () => {
     const control = await connect(port, 'control');
     await control.next();
     await control.command('ADD_PLAYER', { name: 'Ben' });
@@ -194,7 +194,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     assert.equal(state.standings[0].playerId, m.playerBId);
     assert.equal(state.matches[0].averageB, 255);
 
-    // Reconnect (z. B. TV aus dem Standby) bekommt den vollen aktuellen STATE.
+    // A reconnect (e.g. TV waking from standby) gets the full current STATE.
     const tv = await connect(port);
     const snapshot = await tv.next();
     assert.deepEqual(snapshot.state, state);
@@ -202,22 +202,22 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     control.close();
   });
 
-  test('Neustart lädt state.json (Absturz-Wiederherstellung)', async () => {
+  test('restart loads state.json (crash recovery)', async () => {
     const restarted = createServer({ config: {}, stateFile, log: silent });
     assert.deepEqual(restarted.getState(), srv.getState());
     await restarted.close();
   });
 
-  test('Oberflächen sind erreichbar: /control, /livescore, /lounge, /table, /results', async () => {
+  test('pages are reachable: /control, /livescore, /lounge, /table, /results', async () => {
     for (const view of ['control', 'livescore', 'lounge', 'table', 'results']) {
-      const res = await fetch(`http://127.0.0.1:${port}/${view}`); // folgt dem Redirect auf /<view>/
+      const res = await fetch(`http://127.0.0.1:${port}/${view}`); // follows the redirect to /<view>/
       assert.equal(res.status, 200, view);
       assert.match(res.headers.get('content-type'), /text\/html/, view);
       assert.match(await res.text(), /\/shared\/ws-client\.js/, view);
     }
   });
 
-  test('GET /api/config liefert beide Kamera-URLs (leer, wenn nicht gesetzt)', async () => {
+  test('GET /api/config returns both camera URLs (empty when not set)', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/config`);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { cameraStreamUrl: '', playerCameraStreamUrl: '' });
@@ -233,7 +233,7 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     await cams.close();
   });
 
-  test('GET /api/state liefert den Client-STATE', async () => {
+  test('GET /api/state returns the client STATE', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/state`);
     assert.equal(res.status, 200);
     const body = await res.json();
@@ -241,28 +241,28 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
   });
 });
 
-describe('server — Beenden', () => {
+describe('server — shutdown', () => {
   let dir;
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-close-'));
   });
   after(() => fs.rmSync(dir, { recursive: true }));
 
-  /** „TV", der eine Anfrage beginnt und dann verstummt (Standby mitten im Request). */
+  /** A "TV" that starts a request and then goes silent (standby mid-request). */
   async function hangingClient(port) {
     const tv = net.connect(port, '127.0.0.1');
     tv.on('error', () => {});
     await new Promise((resolve) => tv.once('connect', resolve));
-    tv.write('GET /lounge/ HTTP/1.1\r\nHost: tv\r\n'); // Header nie abgeschlossen
+    tv.write('GET /lounge/ HTTP/1.1\r\nHost: tv\r\n'); // headers never completed
     await new Promise((resolve) => setTimeout(resolve, 50));
     return tv;
   }
 
-  /** Rennt gegen eine Frist: hängt close(), schlägt der Test fehl statt ewig zu warten. */
+  /** Races against a deadline: if close() hangs, the test fails instead of waiting forever. */
   const within = (ms, promise) =>
-    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`hängt > ${ms} ms`)), ms))]);
+    Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`hangs > ${ms} ms`)), ms))]);
 
-  test('close() wartet nicht auf hängende HTTP-Verbindungen (z. B. TV mitten im Request im Standby)', async () => {
+  test('close() does not wait for hanging HTTP connections (e.g. a TV in standby mid-request)', async () => {
     const srv = createServer({ config: {}, stateFile: path.join(dir, 'a.json'), log: silent });
     const { port } = await srv.listen(0, '127.0.0.1');
     const tv = await hangingClient(port);
@@ -270,7 +270,7 @@ describe('server — Beenden', () => {
     tv.destroy();
   });
 
-  test('close() mehrfach (mehrmals Strg+C): gleiches Ergebnis, keine Listener-Häufung', async () => {
+  test('close() repeatedly (Ctrl+C several times): same result, no listener pile-up', async () => {
     const srv = createServer({ config: {}, stateFile: path.join(dir, 'b.json'), log: silent });
     const { port } = await srv.listen(0, '127.0.0.1');
     const tv = await hangingClient(port);
@@ -279,7 +279,7 @@ describe('server — Beenden', () => {
       closing.push(srv.close());
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
-    assert.ok(srv.server.listenerCount('close') <= 1, `${srv.server.listenerCount('close')} close-Listener`);
+    assert.ok(srv.server.listenerCount('close') <= 1, `${srv.server.listenerCount('close')} close listeners`);
     try {
       await within(2000, Promise.all(closing));
     } finally {

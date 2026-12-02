@@ -1,4 +1,4 @@
-/* Gemeinsames Design-System (Spec 15) — in allen drei Templates identisch */
+/* Shared design system (spec 15) — identical across all templates */
 :root {
   --black: #141210;
   --panel: #1E1B15;
@@ -12,11 +12,11 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* hidden muss auch gegen display:flex/grid der Komponenten gewinnen */
+/* hidden must also win against the components' display:flex/grid */
 [hidden] { display: none !important; }
 
-/* Tabelle (standings) — /control und /table; Größen setzt die jeweilige Seite.
-   Box wie die Spieler-Karten, Kopfzeile wie deren Namensstreifen. */
+/* Standings table — /control and /table; each page sets the sizes.
+   Box like the player cards, header row like their name strip. */
 .tbl { background: var(--black); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .standings { width: 100%; border-collapse: collapse; font-feature-settings: "tnum"; }
 .standings th { background: var(--head); color: var(--dim); font-weight: 700; text-align: left; }
@@ -28,9 +28,9 @@
 .standings td.played, .standings td.legs { color: var(--dim); font-weight: 700; }
 .standings td.pts { font-family: "Anton", sans-serif; }
 
-/* Partienliste nach Runden — /control und /table (Partie-Stil aus dem Steuerpult-Template).
-   Maße in em, die Seite setzt font-size und gestaltet .round / .round-title / .round-sep.
-   Abstand per margin statt Flex-`gap` (ältere TV-Browser). */
+/* Match list by round — /control and /table (match style from the control template).
+   Sizes in em; the page sets font-size and styles .round / .round-title / .round-sep.
+   Spacing via margin instead of flex `gap` (older TV browsers). */
 .matches, .round-matches { list-style: none; }
 .matches .m {
   background: var(--panel); border: 1px solid var(--line); border-left: 4px solid transparent;
@@ -42,13 +42,13 @@
 .matches .st { flex: none; white-space: nowrap; font-size: .82em; color: var(--dim); }
 .matches .m.live { border-left-color: var(--red); }
 .matches .m.live .st { color: var(--red); font-weight: 700; }
-/* sel = Partie, die gerade auf den Anzeigen läuft */
+/* sel = the match currently on the displays */
 .matches .m.sel { background: var(--head); border-color: var(--chalk); border-left-color: var(--chalk); }
 .matches .m.sel.live { border-left-color: var(--red); }
 
-/* 180-Vollbild-Effekt (effects.js): 3 Pulse à 1 s = 3 s, liegt über Kamera und Score */
+/* 180 full-screen effect (effects.js): 3 pulses of 1 s = 3 s, above camera and score */
 .max180 {
-  /* bewusst kein `inset: 0` — ältere TV-Browser kennen es nicht (Overlay wäre nur ein Kasten oben links) */
+  /* deliberately no `inset: 0` — older TV browsers don't know it (the overlay would be a box in the top left) */
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 100;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(20, 18, 16, .94);
@@ -77,13 +77,13 @@
   .max180.on { background-color: rgba(226, 59, 78, .94); }
 }
 
-/* Endergebnis-Overlay (effects.js showResults) — über Score und Kamera, unter 180 und Offline-Hinweis */
+/* Final results overlay (effects.js showResults) — above score and camera, below 180 and the offline notice */
 .results-frame {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 40;
   border: 0; background: var(--black);
 }
 
-/* Verbindungs-Hinweis (ws-client.js blendet ihn ein/aus) */
+/* Connection notice (ws-client.js shows/hides it) */
 .offline {
   position: fixed; top: 1.2vh; right: 1.2vw; z-index: 50;
   background: var(--red); color: #fff;

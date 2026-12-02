@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Live-Score (livescore)</title>
+<title>Darts Championship — Live Score (livescore)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .board{flex:1;display:grid;grid-template-columns:1fr 1px 1fr}
 .divider{background:var(--line)}
 .side{display:flex;flex-direction:column;min-width:0}
-/* Namensleiste: trennt den Namen klar vom Score; am Wurf = gruen + roter Punkt */
+/* Name strip: clearly separates the name from the score; to throw = green + red dot */
 .namestrip{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 3vw;background:var(--head);font-family:"Anton",sans-serif;font-size:5vh;text-transform:uppercase;color:var(--chalk);white-space:nowrap;overflow:hidden}
 .side.active .namestrip{background:var(--green);color:#06130D}
 .turn{width:1.7vh;height:1.7vh;border-radius:50%;background:var(--red);flex:none}
@@ -26,16 +26,16 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .foot{padding:2vh 3vw 3vh;display:flex;flex-direction:column;gap:1.2vh}
 .meta{display:flex;gap:2.6vw;color:var(--dim);font-size:2.6vh;font-weight:500}
 .meta b{color:var(--chalk);font-weight:700}
-/* Checkout auf der Seite des Spielers; weg, wenn nicht auscheckbar */
+/* Checkout on the player's side; hidden when no checkout is possible */
 .co{font-family:"Anton",sans-serif;font-size:3.6vh;color:var(--red);display:flex;gap:1.4vw}
-/* rechte Seite spiegeln */
+/* mirror the right side */
 .side.right .namestrip{flex-direction:row-reverse}
 .side.right .foot{align-items:flex-end}
 .side.right .meta,.side.right .co{justify-content:flex-end}
 </style>
 </head>
 <body>
-<div class="top"><span><span class="t">Darts WM</span><span class="g">Gruppenphase</span></span><span>501, Best of 10 Legs</span></div>
+<div class="top"><span><span class="t">Darts Championship</span><span class="g">Group stage</span></span><span>501, best of 10 legs</span></div>
 <div class="board">
 
   <div class="side active"><!-- active ⇐ currentLeg.turn === playerAId -->
@@ -43,7 +43,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
     <div class="score">127</div><!-- bind: currentLeg.remainingA -->
     <div class="foot">
       <div class="meta"><span>Legs <b>3</b></span><span>&#216; <b>61.4</b></span></div>
-      <div class="co"><span>T20</span><span>T17</span><span>D8</span></div><!-- Checkout Anna; entfernen wenn kein Finish -->
+      <div class="co"><span>T20</span><span>T17</span><span>D8</span></div><!-- checkout for Anna; remove when no finish is possible -->
     </div>
   </div>
 
@@ -54,7 +54,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
     <div class="score">284</div><!-- bind: currentLeg.remainingB -->
     <div class="foot">
       <div class="meta"><span>Legs <b>2</b></span><span>&#216; <b>52.1</b></span></div>
-      <!-- kein Checkout: Ben nicht auscheckbar -->
+      <!-- no checkout: Ben cannot check out -->
     </div>
   </div>
 

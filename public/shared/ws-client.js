@@ -1,31 +1,31 @@
 /*
- * Gemeinsamer WebSocket-Client für alle drei Oberflächen (Spec 8).
+ * Shared WebSocket client for all pages (spec 8).
  *
  *   var client = DartsWS.connect({ role: 'display' | 'control', onState, onError, onStatus });
- *   client.send(type, payload)   // nur /control nutzt das; liefert false ohne Verbindung
+ *   client.send(type, payload)   // only /control uses this; returns false without a connection
  *
- * - Der Server schickt beim Connect und nach jeder Änderung den vollen STATE.
- * - Reconnect automatisch mit Backoff (TV-Standby, WLAN-Aussetzer) und sofort,
- *   sobald die Seite wieder sichtbar wird. Danach kommt wieder der volle STATE.
- * - Watchdog: Der Server schickt regelmäßig { type: 'HEARTBEAT' }. Kommt länger als
- *   STALE_MS nichts an, gilt die Verbindung als tot und wird ersetzt. Nötig, weil ein
- *   TV nach dem Standby oft noch einen Socket im Zustand OPEN hält, dessen Gegenstelle
- *   längst weg ist — ohne eigenen Sendeverkehr merkt der Browser das nie.
- * - Ein Element mit id="offline" wird bei fehlender Verbindung eingeblendet.
+ * - The server sends the full STATE on connect and after every change.
+ * - Reconnects automatically with backoff (TV standby, Wi-Fi dropouts) and immediately
+ *   once the page becomes visible again. The full STATE then arrives again.
+ * - Watchdog: the server regularly sends { type: 'HEARTBEAT' }. If nothing arrives for
+ *   longer than STALE_MS, the connection is considered dead and replaced. Needed because
+ *   after standby a TV often still holds a socket in the OPEN state whose other end is
+ *   long gone — without sending anything itself, the browser never notices.
+ * - An element with id="offline" is shown while there is no connection.
  *
- * Bewusst klassisches ES2015-Skript (kein Modul), damit auch ältere TV-Browser es ausführen.
+ * Deliberately a classic ES2015 script (not a module) so older TV browsers can run it too.
  */
 (function (global) {
   'use strict';
 
-  var STALE_MS = 40000; // > 2 Server-Heartbeats (15 s) plus Reserve
+  var STALE_MS = 40000; // > 2 server heartbeats (15 s) plus a margin
   var WATCHDOG_MS = 5000;
 
   function connect(options) {
     var ws = null;
     var timer = null;
     var attempt = 0;
-    var lastSeen = 0; // letzter Verbindungsversuch oder letzte Nachricht
+    var lastSeen = 0; // last connection attempt or last message
 
     function setStatus(status) {
       var offline = document.getElementById('offline');
@@ -43,14 +43,14 @@
       }, delay);
     }
 
-    /** Verbindungsaufbau hängt oder seit STALE_MS kam nichts mehr: tot. */
+    /** Connecting hangs, or nothing has arrived for STALE_MS: dead. */
     function isStale() {
       if (!ws) return false;
       var pending = ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN;
       return pending && Date.now() - lastSeen > STALE_MS;
     }
 
-    /** Alten Socket aufgeben, ohne auf sein onclose zu warten (kommt bei toter Leitung nie). */
+    /** Abandon the old socket without waiting for its onclose (never comes on a dead line). */
     function drop() {
       if (!ws) return;
       var old = ws;
@@ -59,7 +59,7 @@
       try {
         old.close();
       } catch (err) {
-        /* egal — wird nicht mehr benutzt */
+        /* doesn't matter — no longer used */
       }
     }
 

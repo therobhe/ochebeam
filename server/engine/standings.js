@@ -1,11 +1,11 @@
 /**
- * Tabelle (Spec 6.6): Sieg 2 / Remis 1 / Niederlage 0.
- * Sortierung: points desc → legDiff desc → name asc.
- * Nur Matches mit status === 'finished' zählen.
+ * Standings (spec 6.6): win 2 / draw 1 / loss 0.
+ * Sort order: points desc → legDiff desc → name asc.
+ * Only matches with status === 'finished' count.
  *
- * Ergänzung: `average` = Turnier-3-Dart-Average (Spec 6.4) über ALLE bisher geworfenen
- * Aufnahmen des Spielers, inklusive der laufenden Partie — null, solange er noch
- * keinen Dart geworfen hat. Fließt nicht in die Sortierung ein.
+ * Addition: `average` = tournament 3-dart average (spec 6.4) over ALL visits the player
+ * has thrown so far, including the match in progress — null until they have thrown
+ * their first dart. It does not affect the sort order.
  */
 import { average } from './x01.js';
 
@@ -24,7 +24,7 @@ function emptyRow(player) {
     legDiff: 0,
     points: 0,
     average: null,
-    // intern für den Average, nicht Teil der Zeile
+    // internal, for the average; not part of the row
     _pointsScored: 0,
     _dartsThrown: 0,
   };
@@ -53,7 +53,7 @@ export function compute(players, matches) {
     const rowA = rows.get(match.playerAId);
     const rowB = rows.get(match.playerBId);
 
-    // Average: alle Aufnahmen, auch aus der laufenden Partie
+    // Average: every visit, including the match in progress
     if (rowA) {
       rowA._pointsScored += match.pointsScoredA || 0;
       rowA._dartsThrown += match.dartsThrownA || 0;
@@ -63,7 +63,7 @@ export function compute(players, matches) {
       rowB._dartsThrown += match.dartsThrownB || 0;
     }
 
-    // Punkte und Legs: nur beendete Partien
+    // Points and legs: finished matches only
     if (match.status !== 'finished') continue;
     if (rowA) record(rowA, match.legsWonA, match.legsWonB);
     if (rowB) record(rowB, match.legsWonB, match.legsWonA);
@@ -79,7 +79,7 @@ export function compute(players, matches) {
     (a, b) =>
       b.points - a.points ||
       b.legDiff - a.legDiff ||
-      a.name.localeCompare(b.name, 'de') ||
+      a.name.localeCompare(b.name, 'en') ||
       a.playerId.localeCompare(b.playerId),
   );
 }

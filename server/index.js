@@ -1,7 +1,7 @@
 /**
- * Darts-WM Server: Express (HTTP/statische Dateien) + ws (WebSocket, Spec 8).
- * Single Source of Truth: hält den State, verarbeitet Commands von /control,
- * persistiert state.json und broadcastet nach jeder Änderung den vollen STATE.
+ * ochecast server: Express (HTTP/static files) + ws (WebSocket, spec 8).
+ * Single source of truth: holds the state, processes commands from /control,
+ * persists state.json and broadcasts the full STATE after every change.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -18,15 +18,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const DEFAULT_SERVER_CONFIG = Object.freeze({
   port: 3000,
-  cameraStreamUrl: '', // Board-Cam
-  playerCameraStreamUrl: '', // Player Cam (optional, zweite Kamera für den Splitscreen)
-  // Befehle werden nur von Verbindungen auf dem Mac selbst angenommen
-  // (/control läuft dort). Auf true setzen, um von anderen Geräten zu steuern.
+  cameraStreamUrl: '', // board cam
+  playerCameraStreamUrl: '', // player cam (optional, second camera for the split screen)
+  // Commands are only accepted from connections on the host machine itself
+  // (/control runs there). Set to true to control from other devices.
   allowRemoteControl: false,
 });
 
-// Ping (tote Verbindungen serverseitig beenden) und HEARTBEAT-Nachricht (Watchdog in
-// ws-client.js: STALE_MS = 40 s, also mehr als zwei Intervalle) im selben Takt.
+// Ping (closes dead connections on the server side) and HEARTBEAT message (watchdog in
+// ws-client.js: STALE_MS = 40 s, i.e. more than two intervals) share the same interval.
 const HEARTBEAT_MS = 15_000;
 
 export function loadConfig(file = path.join(ROOT, 'config.json')) {
@@ -41,13 +41,13 @@ function isLoopback(address) {
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
- * Stammt die WebSocket-Verbindung von einer Seite dieses Servers?
- * Browser schicken beim Verbindungsaufbau immer einen Origin-Header; ohne ihn
- * (Node-Skript wie scripts/send.js) gibt es nichts zu prüfen. Sonst muss der
- * Origin zum Host passen — andernfalls könnte jede im Browser auf dem Mac
- * geöffnete Website über localhost Befehle schicken. Ohne allowRemoteControl
- * zusätzlich nur unter localhost-Namen: Bei DNS-Rebinding (fremde Domain zeigt
- * auf 127.0.0.1) passen Origin und Host sonst ebenfalls zusammen.
+ * Does the WebSocket connection come from a page served by this server?
+ * Browsers always send an Origin header when connecting; without one
+ * (a Node script such as scripts/send.js) there is nothing to check. Otherwise the
+ * origin must match the host — or any website open in a browser on the host
+ * machine could send commands via localhost. Without allowRemoteControl it must
+ * also be a localhost name: with DNS rebinding (a foreign domain pointing at
+ * 127.0.0.1) origin and host would match as well.
  */
 function isTrustedOrigin(req, allowRemoteControl) {
   const { origin, host } = req.headers;
@@ -56,7 +56,7 @@ function isTrustedOrigin(req, allowRemoteControl) {
   try {
     url = new URL(origin);
   } catch {
-    return false; // z. B. "null" aus file:// oder Sandbox-iframes
+    return false; // e.g. "null" from file:// or sandboxed iframes
   }
   if (url.host !== String(host).toLowerCase()) return false;
   return allowRemoteControl || LOOPBACK_HOSTNAMES.has(url.hostname);
@@ -64,9 +64,9 @@ function isTrustedOrigin(req, allowRemoteControl) {
 
 /**
  * @param {object} options
- * @param {object} options.config     Inhalt von config.json
- * @param {string} options.stateFile  Pfad zu state.json
- * @param {number} [options.heartbeatMs] Takt für Ping + HEARTBEAT (Tests: kürzer)
+ * @param {object} options.config     contents of config.json
+ * @param {string} options.stateFile  path to state.json
+ * @param {number} [options.heartbeatMs] interval for ping + HEARTBEAT (shorter in tests)
  */
 export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = console, heartbeatMs = HEARTBEAT_MS }) {
   let state = loadState(stateFile, log);
@@ -80,7 +80,7 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
       playerCameraStreamUrl: config.playerCameraStreamUrl || '',
     }),
   );
-  app.use(express.static(path.join(ROOT, 'public'))); // Oberflächen folgen in Phase 3
+  app.use(express.static(path.join(ROOT, 'public')));
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
@@ -100,20 +100,20 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
     try {
       saveState(stateFile, state);
     } catch (err) {
-      log.error(`[state] Speichern fehlgeschlagen: ${err.message}`);
+      log.error(`[state] Saving failed: ${err.message}`);
     }
   };
 
   function handleMessage(ws, data) {
     if (!ws.canWrite) {
-      send(ws, { type: 'ERROR', message: 'Nur /control auf dem Mac darf Befehle senden.' });
+      send(ws, { type: 'ERROR', message: 'Only /control on the host machine may send commands.' });
       return;
     }
     let command;
     try {
       command = JSON.parse(data.toString());
     } catch {
-      send(ws, { type: 'ERROR', message: 'Ungültiges JSON.' });
+      send(ws, { type: 'ERROR', message: 'Invalid JSON.' });
       return;
     }
     try {
@@ -123,7 +123,7 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
         send(ws, { type: 'ERROR', message: err.message });
       } else {
         log.error('[command]', command?.type, err);
-        send(ws, { type: 'ERROR', message: 'Interner Fehler — Befehl nicht ausgeführt.' });
+        send(ws, { type: 'ERROR', message: 'Internal error — command not executed.' });
       }
       return;
     }
@@ -137,7 +137,7 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
     const trusted = isTrustedOrigin(req, config.allowRemoteControl);
     ws.canWrite = role === 'control' && fromAllowedHost && trusted;
     if (role === 'control' && fromAllowedHost && !trusted) {
-      log.warn(`[ws] Steuer-Verbindung von fremder Seite abgewiesen (Origin: ${req.headers.origin})`);
+      log.warn(`[ws] Rejected control connection from a foreign page (Origin: ${req.headers.origin})`);
     }
     ws.isAlive = true;
     ws.on('pong', () => {
@@ -145,13 +145,13 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
     });
     ws.on('message', (data) => handleMessage(ws, data));
     ws.on('error', (err) => log.warn(`[ws] ${err.message}`));
-    // Beim Connect (auch Reconnect nach TV-Standby) sofort den vollen STATE.
+    // Send the full STATE right away on connect (including reconnects after TV standby).
     send(ws, { type: 'STATE', state: toClientState(state) });
   });
 
-  // Tote Verbindungen (TV im Standby, WLAN weg) erkennen und aufräumen. Pings sind für
-  // Browser-JS unsichtbar — deshalb zusätzlich HEARTBEAT, an dem die Anzeigen selbst
-  // merken, dass ihre Verbindung noch lebt (Watchdog in ws-client.js).
+  // Detect and clean up dead connections (TV in standby, Wi-Fi gone). Pings are invisible
+  // to browser JS — hence the additional HEARTBEAT, from which the displays themselves
+  // can tell that their connection is still alive (watchdog in ws-client.js).
   const heartbeatMessage = JSON.stringify({ type: 'HEARTBEAT' });
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
@@ -183,10 +183,11 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
       });
     },
     /**
-     * Server beenden. Wartet nicht auf offene Verbindungen: Ein TV, der mitten in einer
-     * Anfrage in den Standby ging, hielte server.close() sonst bis zum Timeout auf.
-     * Der Spielstand ist nach jedem Befehl schon gespeichert, hartes Trennen ist sicher.
-     * Mehrfach aufrufbar (mehrmals Strg+C): Alle Aufrufe bekommen dasselbe Promise.
+     * Shuts the server down. Does not wait for open connections: a TV that went into
+     * standby in the middle of a request would otherwise hold server.close() until the
+     * timeout. The game state is already saved after every command, so cutting
+     * connections is safe. Can be called repeatedly (Ctrl+C several times): every call
+     * gets the same promise.
      */
     close() {
       if (closing) return closing;
@@ -219,27 +220,27 @@ async function main() {
   try {
     await app.listen(port);
   } catch (err) {
-    console.error(`Server konnte nicht starten (Port ${port}): ${err.message}`);
+    console.error(`Server could not start (port ${port}): ${err.message}`);
     process.exit(1);
   }
 
-  console.log(`Darts-WM Server läuft auf Port ${port} (State: ${stateFile})`);
+  console.log(`ochecast server running on port ${port} (state: ${stateFile})`);
   console.log(`  Control:   http://localhost:${port}/control`);
   for (const ip of lanAddresses()) {
     console.log(`  Livescore: http://${ip}:${port}/livescore`);
     console.log(`  Lounge:    http://${ip}:${port}/lounge`);
-    console.log(`  Tabelle:   http://${ip}:${port}/table`);
-    console.log(`  Ergebnis:  http://${ip}:${port}/results`);
+    console.log(`  Table:     http://${ip}:${port}/table`);
+    console.log(`  Results:   http://${ip}:${port}/results`);
   }
   console.log(`  WebSocket: ws://localhost:${port}/ws?role=control`);
 
-  // Nur einmal beenden: Bei `npm start` kommt Strg+C doppelt an (Terminal + npm leitet weiter).
-  // Spielstand ist nach jedem Befehl gespeichert — hängt das Beenden doch, nach 3 s hart raus.
+  // Shut down only once: with `npm start`, Ctrl+C arrives twice (terminal + npm forwards it).
+  // The game state is saved after every command — if shutting down hangs anyway, exit hard after 3 s.
   let stopping = false;
   const shutdown = async () => {
     if (stopping) return;
     stopping = true;
-    console.log('\nServer wird beendet …');
+    console.log('\nShutting down server …');
     setTimeout(() => process.exit(0), 3000).unref();
     await app.close();
     process.exit(0);

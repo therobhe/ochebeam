@@ -1,9 +1,9 @@
 /**
- * Command-Handler (Spec 8). Jeder Handler mutiert den State und ruft die Engine.
+ * Command handlers (spec 8). Each handler mutates the state and calls the engine.
  *
- * applyCommand arbeitet auf einer Kopie (Draft): Der Handler mutiert den Draft,
- * und erst wenn er ohne Fehler durchläuft, wird der Draft zum neuen State.
- * Ein abgelehnter Command (EngineError) ändert den State also garantiert nicht.
+ * applyCommand works on a copy (draft): the handler mutates the draft, and only
+ * when it completes without an error does the draft become the new state.
+ * A rejected command (EngineError) is therefore guaranteed to leave the state unchanged.
  */
 import { EngineError } from './engine/errors.js';
 import {
@@ -22,35 +22,35 @@ const MAX_NAME_LENGTH = 30;
 const MAX_TOURNAMENT_NAME_LENGTH = 40;
 
 // ---------------------------------------------------------------------------
-// Helfer
+// Helpers
 // ---------------------------------------------------------------------------
 
 function requireSetup(state) {
   if (state.phase !== 'setup') {
-    throw new EngineError('Nur im Setup möglich — das Turnier läuft bereits.');
+    throw new EngineError('Only possible during setup — the tournament is already running.');
   }
 }
 
-/** Turnier gestartet: 'running' oder 'finished' (UNDO muss auch nach dem Ende gehen). */
+/** Tournament started: 'running' or 'finished' (UNDO must still work after the end). */
 function requireStarted(state) {
   if (state.phase === 'setup') {
-    throw new EngineError('Das Turnier wurde noch nicht gestartet.');
+    throw new EngineError('The tournament has not been started yet.');
   }
 }
 
 function findPlayer(state, playerId) {
   const player = state.players.find((p) => p.id === playerId);
-  if (!player) throw new EngineError('Spieler nicht gefunden.');
+  if (!player) throw new EngineError('Player not found.');
   return player;
 }
 
 function matchIndex(state, matchId) {
   const index = state.matches.findIndex((m) => m.id === matchId);
-  if (index === -1) throw new EngineError('Partie nicht gefunden.');
+  if (index === -1) throw new EngineError('Match not found.');
   return index;
 }
 
-/** Wendet eine reine Engine-Funktion auf ein Match an und schreibt es zurück. */
+/** Applies a pure engine function to a match and writes the result back. */
 function updateMatch(state, matchId, fn) {
   const index = matchIndex(state, matchId);
   const result = fn(state.matches[index]);
@@ -60,38 +60,38 @@ function updateMatch(state, matchId, fn) {
 
 function cleanName(name, state, ignoreId = null) {
   if (typeof name !== 'string' || name.trim() === '') {
-    throw new EngineError('Bitte einen Namen eingeben.');
+    throw new EngineError('Please enter a name.');
   }
   const trimmed = name.trim().replace(/\s+/g, ' ');
   if (trimmed.length > MAX_NAME_LENGTH) {
-    throw new EngineError(`Der Name darf höchstens ${MAX_NAME_LENGTH} Zeichen haben.`);
+    throw new EngineError(`The name can be at most ${MAX_NAME_LENGTH} characters long.`);
   }
-  const lower = trimmed.toLocaleLowerCase('de');
-  if (state.players.some((p) => p.id !== ignoreId && p.name.toLocaleLowerCase('de') === lower)) {
-    throw new EngineError(`Es gibt bereits einen Spieler „${trimmed}".`);
+  const lower = trimmed.toLowerCase();
+  if (state.players.some((p) => p.id !== ignoreId && p.name.toLowerCase() === lower)) {
+    throw new EngineError(`There is already a player called "${trimmed}".`);
   }
   return trimmed;
 }
 
-/** Turniername: getrimmt; leer → Standardname („Darts WM"). */
+/** Tournament name: trimmed; empty → default name ("Darts Championship"). */
 function cleanTournamentName(name) {
-  if (typeof name !== 'string') throw new EngineError('Der Turniername muss ein Text sein.');
+  if (typeof name !== 'string') throw new EngineError('The tournament name must be text.');
   const trimmed = name.trim().replace(/\s+/g, ' ');
   if (trimmed.length > MAX_TOURNAMENT_NAME_LENGTH) {
-    throw new EngineError(`Der Turniername darf höchstens ${MAX_TOURNAMENT_NAME_LENGTH} Zeichen haben.`);
+    throw new EngineError(`The tournament name can be at most ${MAX_TOURNAMENT_NAME_LENGTH} characters long.`);
   }
   return trimmed || DEFAULT_CONFIG.name;
 }
 
 function checkDoubleOut(doubleOut) {
   if (typeof doubleOut !== 'boolean') {
-    throw new EngineError('doubleOut muss true oder false sein.');
+    throw new EngineError('doubleOut must be true or false.');
   }
   return doubleOut;
 }
 
 // ---------------------------------------------------------------------------
-// Handler je Command-Typ (Spec 8)
+// One handler per command type (spec 8)
 // ---------------------------------------------------------------------------
 
 const handlers = {
@@ -125,7 +125,7 @@ const handlers = {
     requireSetup(state);
     const player = findPlayer(state, playerId);
     if (name === undefined && doubleOut === undefined) {
-      throw new EngineError('Nichts zu ändern.');
+      throw new EngineError('Nothing to change.');
     }
     if (name !== undefined) player.name = cleanName(name, state, playerId);
     if (doubleOut !== undefined) player.doubleOut = checkDoubleOut(doubleOut);
@@ -135,7 +135,7 @@ const handlers = {
     requireSetup(state);
     validateConfig(state.config);
     if (state.players.length < 2) {
-      throw new EngineError('Mindestens 2 Spieler nötig.');
+      throw new EngineError('At least 2 players are needed.');
     }
     state.matches = createMatches(state.players);
     state.activeMatchId = null;
@@ -174,26 +174,26 @@ const handlers = {
 export const COMMAND_TYPES = Object.freeze(Object.keys(handlers));
 
 /**
- * Führt einen Client-Command `{ type, payload }` aus.
- * @returns neuer State
- * @throws {EngineError} bei ungültigem Command — der alte State bleibt unverändert.
+ * Executes a client command `{ type, payload }`.
+ * @returns the new state
+ * @throws {EngineError} for an invalid command — the old state stays unchanged.
  */
 export function applyCommand(state, command) {
   if (!command || typeof command !== 'object' || Array.isArray(command)) {
-    throw new EngineError('Ungültige Nachricht.');
+    throw new EngineError('Invalid message.');
   }
   const { type, payload = {} } = command;
   if (!Object.hasOwn(handlers, type)) {
-    throw new EngineError(`Unbekannter Befehl: ${String(type)}`);
+    throw new EngineError(`Unknown command: ${String(type)}`);
   }
   if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new EngineError('payload muss ein Objekt sein.');
+    throw new EngineError('payload must be an object.');
   }
 
   const draft = structuredClone(state);
   handlers[type](draft, payload);
-  // Abgeleitet, nie manuell editiert (Spec 7) — immer neu berechnen, damit auch
-  // UNDO eines Match-Endes und Namensänderungen korrekt in der Tabelle landen.
+  // Derived, never edited by hand (spec 7) — always recompute so that undoing a
+  // match end and renamed players also show up correctly in the standings.
   draft.standings = computeStandings(draft.players, draft.matches);
   draft.phase = tournamentPhase(draft.phase, draft.matches);
   return draft;

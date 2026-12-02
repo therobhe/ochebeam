@@ -1,5 +1,5 @@
 /**
- * X01-Grundregeln (Spec 6.1, 6.2, 6.4).
+ * X01 basic rules (spec 6.1, 6.2, 6.4).
  */
 import { EngineError } from './errors.js';
 import { SEGMENTS } from './checkout.js';
@@ -8,33 +8,33 @@ export const VISIT_MIN = 0;
 export const VISIT_MAX = 180;
 
 /**
- * Prüft eine eingegebene 3-Dart-Summe.
- * @returns {string|null} Fehlermeldung für /control oder null, wenn gültig.
+ * Validates an entered 3-dart total.
+ * @returns {string|null} error message for /control, or null if valid.
  */
 export function validateVisitSum(sum) {
   if (typeof sum !== 'number' || !Number.isInteger(sum)) {
-    return 'Die Aufnahme muss eine ganze Zahl sein.';
+    return 'The visit must be a whole number.';
   }
   if (sum < VISIT_MIN || sum > VISIT_MAX) {
-    return `Die Aufnahme muss zwischen ${VISIT_MIN} und ${VISIT_MAX} liegen.`;
+    return `The visit must be between ${VISIT_MIN} and ${VISIT_MAX}.`;
   }
   return null;
 }
 
 /**
- * Verrechnet eine Aufnahme gemäß Wahrheitstabelle (Spec 6.2).
- * Bei Double-Out wird ein exakter Finish vertraut (Schreiber = Schiedsrichter).
+ * Applies a visit according to the truth table (spec 6.2).
+ * With double-out an exact finish is trusted (the scorer acts as referee).
  *
- * @param {number} rest       Restpunkte vor der Aufnahme (≥ 1)
- * @param {number} sum        3-Dart-Summe (0–180)
- * @param {boolean} doubleOut Out-Regel des Spielers
+ * @param {number} rest       points remaining before the visit (≥ 1)
+ * @param {number} sum        3-dart total (0–180)
+ * @param {boolean} doubleOut the player's out rule
  * @returns {{ result: 'ok'|'bust'|'finish', remaining: number }}
- *          remaining = Rest nach der Aufnahme (bei Bust unverändert).
- * @throws {EngineError} bei ungültiger Summe
+ *          remaining = points left after the visit (unchanged on a bust).
+ * @throws {EngineError} for an invalid total
  */
 export function applyVisit(rest, sum, doubleOut) {
   if (!Number.isInteger(rest) || rest < 1) {
-    throw new RangeError(`Ungültiger Rest: ${rest}`);
+    throw new RangeError(`Invalid remaining score: ${rest}`);
   }
   const error = validateVisitSum(sum);
   if (error) throw new EngineError(error);
@@ -46,7 +46,7 @@ export function applyVisit(rest, sum, doubleOut) {
   return { result: 'ok', remaining: after };
 }
 
-/** Alle mit 3 Darts (inkl. Fehlwürfen) erreichbaren Summen. */
+/** Every total reachable with 3 darts (misses included). */
 const POSSIBLE_SUMS = (() => {
   const values = [0, ...new Set(SEGMENTS.map((s) => s.value))];
   const sums = new Set();
@@ -55,19 +55,19 @@ const POSSIBLE_SUMS = (() => {
 })();
 
 /**
- * true, wenn die Summe mit 3 Darts überhaupt erzielbar ist (z. B. 179 nicht).
- * Nur für eine optionale Warnung — die Engine blockiert solche Summen nicht (Spec 6.2).
+ * true if the total can be scored with 3 darts at all (179, for example, cannot).
+ * Only used for an optional warning — the engine does not block such totals (spec 6.2).
  */
 export function isPossibleVisitSum(sum) {
   return POSSIBLE_SUMS.has(sum);
 }
 
-/** 3-Dart-Average (Spec 6.4). */
+/** 3-dart average (spec 6.4). */
 export function average(pointsScored, dartsThrown) {
   return dartsThrown > 0 ? (pointsScored * 3) / dartsThrown : 0;
 }
 
-/** Anzeigeformat: eine Nachkommastelle. */
+/** Display format: one decimal place. */
 export function formatAverage(avg) {
   return avg.toFixed(1);
 }

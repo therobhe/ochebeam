@@ -1,14 +1,14 @@
 /*
- * Vollbild-Effekte der Anzeigen (/livescore, /lounge).
+ * Full-screen effects for the displays (/livescore, /lounge).
  *
- *   DartsEffects.show180('Anna')   // 3 s pulsierendes 180-Overlay über allem
- *   DartsEffects.showResults(true) // Endergebnis (/results) als Vollbild über der Seite
+ *   DartsEffects.show180('Anna')   // 3 s pulsing 180 overlay on top of everything
+ *   DartsEffects.showResults(true) // final results (/results) full screen over the page
  *
- * Das Overlay wird beim ersten Aufruf erzeugt. Eine weitere 180 während des
- * Effekts startet ihn mit dem neuen Namen von vorn. Die Dauer (3 × 1 s Puls)
- * ist in styles.css (.max180) und hier (DURATION_MS) identisch.
+ * The overlay is created on the first call. Another 180 during the effect
+ * restarts it with the new name. The duration (3 × 1 s pulse) is the same in
+ * styles.css (.max180) and here (DURATION_MS).
  *
- * Klassisches ES2015-Skript (kein Modul) für ältere TV-Browser.
+ * Classic ES2015 script (not a module) for older TV browsers.
  */
 (function (global) {
   'use strict';
@@ -42,7 +42,7 @@
     clearTimeout(timer);
     el.classList.remove('on');
     el.hidden = false;
-    void el.offsetWidth; // Reflow erzwingen, damit die Animation neu startet
+    void el.offsetWidth; // force a reflow so the animation restarts
     el.classList.add('on');
     timer = setTimeout(function () {
       el.classList.remove('on');
@@ -51,10 +51,10 @@
   }
 
   /**
-   * Endergebnis über die ganze Seite legen, solange phase === 'finished': /results als
-   * Vollbild-iframe — Markup und Rendering gibt es so nur einmal, und die Seite darunter
-   * (samt Kamera-Streams) bleibt geladen. /results rendert mit eigener Verbindung aus
-   * dem STATE. Öffnet UNDO die letzte Partie wieder, verschwindet das Overlay.
+   * Lay the final results over the whole page while phase === 'finished': /results as a
+   * full-screen iframe — so markup and rendering exist only once, and the page below
+   * (camera streams included) stays loaded. /results renders from the STATE over its
+   * own connection. If UNDO reopens the last match, the overlay disappears.
    */
   var resultsFrame = null;
 
@@ -62,7 +62,7 @@
     if (visible && !resultsFrame) {
       resultsFrame = document.createElement('iframe');
       resultsFrame.className = 'results-frame';
-      resultsFrame.setAttribute('title', 'Endergebnis');
+      resultsFrame.setAttribute('title', 'Final results');
       resultsFrame.src = '/results/';
       document.body.appendChild(resultsFrame);
     } else if (!visible && resultsFrame) {

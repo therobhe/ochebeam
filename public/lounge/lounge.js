@@ -1,16 +1,16 @@
 /*
- * /lounge — read-only: Kamerabild(er) + Scoreboard-Block + Tabellen-Bauchbinde (Spec 9.3).
- * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
- * Die Kamerabilder kommen direkt von den IP-Kameras (cameraStreamUrl = Board-Cam,
- * playerCameraStreamUrl = Player Cam), nicht über den Server.
+ * /lounge — read-only: camera feed(s) + scoreboard block + standings lower third (spec 9.3).
+ * Renders nothing but the received STATE; never sends anything.
+ * The camera feeds come straight from the IP cameras (cameraStreamUrl = board cam,
+ * playerCameraStreamUrl = player cam), not through the server.
  */
 (function () {
   'use strict';
   var R = window.DartsRender;
 
-  // --------------------------------------------------------------- Kameras
-  // Board-Cam (cameraStreamUrl) und Player Cam (playerCameraStreamUrl).
-  // Beide live -> Splitscreen, eine live -> Vollbild, keine -> Fallback „Kamerabild".
+  // --------------------------------------------------------------- Cameras
+  // Board cam (cameraStreamUrl) and player cam (playerCameraStreamUrl).
+  // Both live -> split screen, one live -> full screen, none -> "Camera feed" fallback.
   var stage = document.getElementById('stage');
   var CAMERA_RETRY_MS = 5000;
   var CAMERA_POLL_MS = 500;
@@ -26,7 +26,7 @@
   }
 
   function startCamera(slotId, url) {
-    // Platzhalter aus config.json ("http://<handy-ip>:8080/video") ignorieren
+    // Ignore placeholders from config.json ("http://<phone-ip>:8080/video")
     if (!url || url.indexOf('<') !== -1) return;
     var slot = document.getElementById(slotId);
     var img = slot.querySelector('.cam');
@@ -41,9 +41,9 @@
       layoutCameras();
     }
 
-    // Erst mit dem ersten Bild als live zählen — sonst stünde bei einer nicht
-    // erreichbaren Kamera eine leere Bildhälfte im Splitscreen. Bei MJPEG feuert
-    // `load` nicht in jedem Browser verlässlich, daher zusätzlich naturalWidth prüfen.
+    // Only count as live once the first frame arrives — otherwise an unreachable
+    // camera would leave an empty half in the split screen. With MJPEG, `load` does
+    // not fire reliably in every browser, so naturalWidth is checked as well.
     function load() {
       img.onload = function () {
         clearInterval(poll);
@@ -63,9 +63,9 @@
       }, CAMERA_POLL_MS);
     }
 
-    // Neuer Versuch mit frischem <img> und unveränderter URL: Keinen
-    // Cache-Buster anhängen — Kamera-Apps werten Query-Parameter oft als
-    // Einstellungsbefehl und liefern dann "OK" statt des Streams.
+    // Retry with a fresh <img> and the unchanged URL: don't append a
+    // cache buster — camera apps often treat query parameters as a settings
+    // command and then return "OK" instead of the stream.
     function retry() {
       var fresh = img.cloneNode(false);
       fresh.removeAttribute('src');
@@ -77,15 +77,15 @@
     }
   }
 
-  // XMLHttpRequest statt fetch: fetch fehlt in älteren TV-Browsern, und ein
-  // ReferenceError hier würde die ganze Seite (Scoreboard, Tabelle) lahmlegen.
+  // XMLHttpRequest instead of fetch: older TV browsers lack fetch, and a
+  // ReferenceError here would break the whole page (scoreboard, standings).
   var configRequest = new XMLHttpRequest();
   configRequest.onload = function () {
     var config;
     try {
       config = JSON.parse(configRequest.responseText);
     } catch (err) {
-      return; // ohne Kamera: nur Score + Tabelle
+      return; // no camera: score + standings only
     }
     startCamera('slotBoard', config.cameraStreamUrl);
     startCamera('slotPlayer', config.playerCameraStreamUrl);
@@ -129,12 +129,12 @@
     });
   }
 
-  // ---------------------------------------------------- Bauchbinde (Ticker)
+  // -------------------------------------------------- Lower third (ticker)
   var ticker = document.getElementById('ticker');
   var track = document.getElementById('track');
   var tickerKey = null;
   var lastStandings = [];
-  var SCROLL_SPEED = 0.06; // Anteil der Bildschirmbreite pro Sekunde
+  var SCROLL_SPEED = 0.06; // share of the screen width per second
 
   function appendEntries(group, entries) {
     entries.forEach(function (entry) {
@@ -148,7 +148,7 @@
       var b = document.createElement('b');
       b.textContent = entry.points;
       pts.appendChild(b);
-      pts.appendChild(document.createTextNode(' Pkt'));
+      pts.appendChild(document.createTextNode(' pts'));
       ent.appendChild(place);
       ent.appendChild(document.createTextNode(entry.name + ' '));
       ent.appendChild(pts);
@@ -158,9 +158,9 @@
 
   function renderTicker(standings, force) {
     var entries = R.places(standings);
-    // Nur was die Bauchbinde zeigt (Platz, Name, Punkte) — legDiff-Änderungen starten den Lauf nicht neu
+    // Only what the lower third shows (place, name, points) — legDiff changes don't restart the scroll
     var key = JSON.stringify(entries.map(function (e) { return [e.place, e.name, e.points]; }));
-    if (key === tickerKey && !force) return; // Lauf nicht bei jedem Wurf neu starten
+    if (key === tickerKey && !force) return; // don't restart the scroll on every throw
     tickerKey = key;
 
     ticker.hidden = entries.length === 0;
@@ -171,13 +171,13 @@
     half.className = 'grp';
     track.appendChild(half);
     appendEntries(half, entries);
-    // Eine Hälfte muss mindestens so breit wie die Bauchbinde sein, sonst entsteht eine Lücke.
+    // One half must be at least as wide as the lower third, or a gap appears.
     for (var guard = 0; half.offsetWidth < ticker.clientWidth && guard < 20; guard++) {
       appendEntries(half, entries);
     }
     track.appendChild(half.cloneNode(true));
 
-    // Animation neu starten, Dauer an die Länge anpassen (konstantes Tempo)
+    // Restart the animation, adjust the duration to the length (constant speed)
     track.style.animation = 'none';
     void track.offsetWidth;
     track.style.animation = '';
@@ -208,7 +208,7 @@
     role: 'display',
     onState: render,
     onStatus: function (status) {
-      // Nach (Re-)Connect kein Nachfeiern alter 180er
+      // After a (re)connect, don't celebrate old 180s again
       if (status === 'open') detect180.reset();
     },
   });

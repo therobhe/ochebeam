@@ -2,7 +2,7 @@
   "name": "ochecast",
   "version": "0.1.0",
   "private": true,
-  "description": "Darts-WM — selbstgehostete Turnier-App (X01, Jeder-gegen-jeden) mit Live-Anzeigen im LAN",
+  "description": "Self-hosted darts tournament app (X01, round robin) with live displays on the local network",
   "type": "module",
   "engines": {
     "node": ">=20"

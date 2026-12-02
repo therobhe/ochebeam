@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Schickt einen einzelnen Command an den laufenden Server — zum Testen ohne /control.
+ * Sends a single command to the running server — for testing without /control.
  *
  *   npm run cmd -- <TYPE> ['<payload-json>'] [--full]
  *
- * Beispiele:
+ * Examples:
  *   npm run cmd -- ADD_PLAYER '{"name":"Anna","doubleOut":true}'
  *   npm run cmd -- START_TOURNAMENT
  *   npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'
  *
- * Ausgabe: kompakte Zusammenfassung des neuen STATE (mit --full das komplette JSON)
- * oder die ERROR-Meldung (Exit-Code 1).
+ * Output: a compact summary of the new STATE (with --full the complete JSON)
+ * or the ERROR message (exit code 1).
  */
 import WebSocket from 'ws';
 import { loadConfig } from '../server/index.js';
@@ -20,7 +20,7 @@ const full = args.includes('--full');
 const [type, payloadArg] = args.filter((a) => a !== '--full');
 
 if (!type) {
-  console.error("Aufruf: npm run cmd -- <TYPE> ['<payload-json>'] [--full]");
+  console.error("Usage: npm run cmd -- <TYPE> ['<payload-json>'] [--full]");
   process.exit(2);
 }
 
@@ -29,7 +29,7 @@ if (payloadArg) {
   try {
     payload = JSON.parse(payloadArg);
   } catch {
-    console.error(`payload ist kein gültiges JSON: ${payloadArg}`);
+    console.error(`payload is not valid JSON: ${payloadArg}`);
     process.exit(2);
   }
 }
@@ -41,18 +41,18 @@ let gotInitialState = false;
 function summary(state) {
   const name = new Map(state.players.map((p) => [p.id, p.name]));
   const lines = [
-    `phase: ${state.phase}   config: ${state.config.startScore}, ${state.config.legsPerMatch} Legs   activeMatchId: ${state.activeMatchId}`,
+    `phase: ${state.phase}   config: ${state.config.startScore}, ${state.config.legsPerMatch} legs   activeMatchId: ${state.activeMatchId}`,
     `players: ${state.players.map((p) => `${p.name} (${p.id}${p.doubleOut ? ', DO' : ''})`).join(', ') || '—'}`,
   ];
   for (const m of state.matches) {
     let line = `  ${m.id}  ${name.get(m.playerAId)} – ${name.get(m.playerBId)}  ${m.status}  ${m.legsWonA}:${m.legsWonB}`;
     const leg = m.currentLeg;
     if (leg) {
-      line += `  | Leg ${leg.legIndex + 1}: Rest ${leg.remainingA}/${leg.remainingB}, am Wurf ${name.get(leg.turn)}`;
+      line += `  | Leg ${leg.legIndex + 1}: remaining ${leg.remainingA}/${leg.remainingB}, to throw: ${name.get(leg.turn)}`;
       line += `, Ø ${m.averageA.toFixed(1)}/${m.averageB.toFixed(1)}`;
       const checkout = leg.turn === m.playerAId ? leg.checkoutA : leg.checkoutB;
       if (checkout) line += `, Checkout ${checkout.join(' ')}`;
-      if (leg.pendingFinish) line += '  → FINISH: CONFIRM_CHECKOUT {dartsUsed} erwartet';
+      if (leg.pendingFinish) line += '  → FINISH: waiting for CONFIRM_CHECKOUT {dartsUsed}';
     }
     lines.push(line);
   }
@@ -67,9 +67,9 @@ function summary(state) {
 
 ws.on('message', (data) => {
   const message = JSON.parse(data.toString());
-  if (message.type === 'HEARTBEAT') return; // Lebenszeichen für die Anzeigen, keine Antwort
+  if (message.type === 'HEARTBEAT') return; // keep-alive for the displays, not a reply
   if (!gotInitialState) {
-    gotInitialState = true; // Snapshot beim Connect — jetzt den Command senden
+    gotInitialState = true; // snapshot on connect — now send the command
     ws.send(JSON.stringify({ type, payload }));
     return;
   }
@@ -83,6 +83,6 @@ ws.on('message', (data) => {
 });
 
 ws.on('error', (err) => {
-  console.error(`Keine Verbindung zum Server auf Port ${port} (${err.message}). Läuft "npm start"?`);
+  console.error(`Cannot connect to the server on port ${port} (${err.message}). Is "npm start" running?`);
   process.exit(1);
 });

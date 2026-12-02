@@ -1,12 +1,12 @@
-/* aus ui-templates/Steuerpult (control).html */
+/* from ui-templates/control.html */
 body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;min-height:100vh;padding:3vh 4vw;line-height:1.5}
 header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:1.1rem;margin-bottom:1.6rem}
 h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-weight:400;color:var(--chalk)}
 .phase{color:var(--dim);font-weight:500}
 .wrap{display:grid;grid-template-columns:280px 1fr;gap:1.6rem;align-items:start}
 .ptitle{color:var(--dim);font-weight:700;margin-bottom:.7rem}
-/* Partienliste: Partie-Stil in shared/styles.css (.matches .m), hier Größe, Klickbarkeit
-   und die Runden: Partien einer Runde mit Rahmen umrandet und mit „Runde X" beschriftet */
+/* Match list: match style in shared/styles.css (.matches .m); here size, clickability
+   and the rounds: the matches of a round are framed and labelled "Round X" */
 .matches{font-size:1rem}
 .matches .m{cursor:pointer}
 .matches .round{border:1px solid var(--line);border-radius:10px;padding:.5rem .55rem .55rem}
@@ -23,7 +23,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .pl .rest{font-family:"Anton",sans-serif;font-size:4.6rem;line-height:.9;font-feature-settings:"tnum"}
 .pl .mini{color:var(--dim);display:flex;gap:1.2rem;font-weight:500;margin-top:.3rem}
 .pl .mini b{color:var(--chalk);font-weight:700}
-.pl .co{margin-top:.7rem;font-family:"Anton",sans-serif;font-size:1.3rem;color:var(--red);display:flex;gap:.8rem}/* Checkout; weg wenn kein Finish */
+.pl .co{margin-top:.7rem;font-family:"Anton",sans-serif;font-size:1.3rem;color:var(--red);display:flex;gap:.8rem}/* checkout; hidden when no finish is possible */
 .entry{margin-top:1.4rem;display:flex;gap:.8rem}
 .entry input{flex:1;min-width:0;font-family:"Anton",sans-serif;font-size:2.2rem;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--head);color:var(--chalk)}
 .entry input:focus{outline:none;border-color:var(--red)}
@@ -37,7 +37,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .finish .n button{width:2.6rem;height:2.6rem;border:2px solid var(--green);background:transparent;color:var(--green);border-radius:8px;font-weight:700;font-family:inherit;font-size:1.1rem;cursor:pointer}
 
 /* ------------------------------------------------------------------
-   Ergänzungen (nicht im Template): Setup-Phase, Zustände, Meldungen
+   Additions (not in the template): setup phase, states, messages
    ------------------------------------------------------------------ */
 .conn{margin-left:1rem;font-size:.85rem;font-weight:700}
 .conn.ok{color:var(--green)}
@@ -48,7 +48,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .btn.small{min-height:0;padding:.35rem .8rem;font-size:.9rem;border-radius:8px}
 .btn.big{padding:.8rem 1.8rem}
 
-/* aktive Partie (die die Anzeigen zeigen) */
+/* keyboard focus in the match list */
 .matches .m:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 
 /* Setup */
@@ -72,7 +72,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .hint{color:var(--dim);font-size:.85rem}
 .empty{color:var(--dim)}
 
-/* Laufende Partie: Zustände */
+/* Match in progress: states */
 .start{margin-top:1.4rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
 .start .lbl{color:var(--dim);font-weight:700;margin-right:.4rem}
 .done{margin-top:1.4rem;display:flex;gap:1rem;align-items:center}
@@ -80,16 +80,16 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .err{color:var(--red);font-weight:700;margin-top:.6rem;min-height:1.5em}
 .keys{color:var(--dim);font-size:.8rem;margin-top:.2rem}
 
-/* Rechte Spalte: aktive Partie + Tabelle untereinander */
+/* Right column: active match + standings stacked */
 .main{display:flex;flex-direction:column;gap:1.6rem;min-width:0}
 
-/* Tabelle (standings) — Grundstil in shared/styles.css, hier nur die Größen */
+/* Standings — base style in shared/styles.css, only the sizes here */
 .standings th{font-size:.82rem;padding:.6rem 1.1rem}
 .standings td{padding:.55rem 1.1rem}
 .standings .pos{width:5rem}
 .standings .num{width:5.5rem}
 .standings td.pos,.standings td.pts{font-size:1.25rem}
 
-/* Meldungen vom Server (ERROR) und Hinweise */
+/* Messages from the server (ERROR) and notices */
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);max-width:min(90vw,640px);background:var(--red);color:#fff;padding:.75rem 1.2rem;border-radius:10px;font-weight:700;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.5);z-index:20}
 .toast.warn{background:var(--head);color:var(--chalk);border:2px solid var(--red)}

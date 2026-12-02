@@ -1,9 +1,9 @@
 /*
- * Render-Helfer: lesen ausschließlich den empfangenen STATE (Binding-Map, Spec 15).
- * Es wird nichts berechnet, was der Server liefert: Averages und Checkouts kommen
- * als match.averageA/B und currentLeg.checkoutA/B mit dem STATE.
+ * Render helpers: they read nothing but the received STATE (binding map, spec 15).
+ * Nothing the server provides is calculated here: averages and checkouts arrive
+ * with the STATE as match.averageA/B and currentLeg.checkoutA/B.
  *
- * Klassisches ES2015-Skript (kein Modul) für ältere TV-Browser.
+ * Classic ES2015 script (not a module) for older TV browsers.
  */
 (function (global) {
   'use strict';
@@ -13,14 +13,14 @@
     return null;
   }
 
-  var DEFAULT_TOURNAMENT_NAME = 'Darts WM';
+  var DEFAULT_TOURNAMENT_NAME = 'Darts Championship';
 
-  /** Turniername aus dem Setup (config.name), Default „Darts WM". */
+  /** Tournament name from the setup (config.name), default "Darts Championship". */
   function tournamentName(state) {
     return (state.config && state.config.name) || DEFAULT_TOURNAMENT_NAME;
   }
 
-  /** Browser-Tab-Titel: „<Turniername> — <Seite>". */
+  /** Browser tab title: "<tournament name> — <page>". */
   function setTitle(state, page) {
     var title = tournamentName(state) + ' — ' + page;
     if (document.title !== title) document.title = title;
@@ -36,8 +36,8 @@
   }
 
   /**
-   * Alles, was eine Seite für einen Spieler ('A' | 'B') des Matches anzeigt.
-   * rest: laufendes Leg → remainingA/B; noch nicht gestartet → startScore; beendet → null.
+   * Everything a page shows for one player ('A' | 'B') of the match.
+   * rest: leg in progress → remainingA/B; not started yet → startScore; finished → null.
    */
   function sideView(state, match, side) {
     var isA = side === 'A';
@@ -59,22 +59,22 @@
     };
   }
 
-  /** Average mit einer Nachkommastelle (Spec 6.4). */
+  /** Average with one decimal place (spec 6.4). */
   function formatAverage(value) {
     return (value || 0).toFixed(1);
   }
 
-  /** Kurzinfo zum Spielstand: „Leg 3 von 10", „10 Legs" oder „Endstand". */
+  /** Short score info: "Leg 3 of 10", "10 legs" or "Final score". */
   function legInfo(state, match) {
     var legs = state.config.legsPerMatch;
-    if (match.status === 'finished') return 'Endstand';
-    if (match.currentLeg) return 'Leg ' + (match.currentLeg.legIndex + 1) + ' von ' + legs;
-    return legs + ' Legs';
+    if (match.status === 'finished') return 'Final score';
+    if (match.currentLeg) return 'Leg ' + (match.currentLeg.legIndex + 1) + ' of ' + legs;
+    return legs + (legs === 1 ? ' leg' : ' legs');
   }
 
   /**
-   * standings → [{ place, playerId, name, played, average, legDiff, points }] in Tabellen-Reihenfolge.
-   * Gleiche Punkte + gleiche legDiff = gleicher Platz (z. B. 1, 1, 3).
+   * standings → [{ place, playerId, name, played, average, legDiff, points }] in standings order.
+   * Same points + same legDiff = same place (e.g. 1, 1, 3).
    */
   function places(standings) {
     var result = [];
@@ -95,16 +95,16 @@
     return result;
   }
 
-  /** Leg-Differenz mit Vorzeichen: „+4", „−2" (echtes Minuszeichen), „0". */
+  /** Leg difference with sign: "+4", "−2" (a real minus sign), "0". */
   function formatLegDiff(diff) {
     if (diff > 0) return '+' + diff;
     if (diff < 0) return '−' + Math.abs(diff);
     return '0';
   }
 
-  var STATUS_LABEL = { pending: 'offen', live: 'live', finished: 'fertig' };
+  var STATUS_LABEL = { pending: 'open', live: 'live', finished: 'done' };
 
-  /** Partien nach match.round gruppieren, in der Reihenfolge der Runden: [{ round, matches }]. */
+  /** Group matches by match.round, in round order: [{ round, matches }]. */
   function groupByRound(matches) {
     var groups = [];
     var byRound = {};
@@ -140,16 +140,16 @@
   }
 
   /**
-   * Übersicht aller Partien, nach Runden gruppiert, in ein <ul class="matches"> rendern —
-   * gemeinsam für /control und /table:
+   * Render an overview of all matches, grouped by round, into a <ul class="matches"> —
+   * shared by /control and /table:
    *
-   *   <li class="round"> <div class="round-title">Runde 1</div>
+   *   <li class="round"> <div class="round-title">Round 1</div>
    *     <ul class="round-matches"> <li class="m [live] [sel]" data-id> … </ul>
-   *     [<hr class="round-sep">]          ← nur mit options.dividers, nicht nach der letzten Runde
+   *     [<hr class="round-sep">]          ← only with options.dividers, not after the last round
    *   </li>
    *
-   * options.focusable: Partien per Tastatur erreichbar (/control, anklickbar).
-   * live = rote Kante, sel = Partie, die gerade auf den Anzeigen läuft.
+   * options.focusable: matches reachable by keyboard (/control, clickable).
+   * live = red edge, sel = the match currently on the displays.
    */
   function renderMatchList(list, state, options) {
     options = options || {};
@@ -161,7 +161,7 @@
 
       var title = document.createElement('div');
       title.className = 'round-title';
-      title.textContent = 'Runde ' + group.round;
+      title.textContent = 'Round ' + group.round;
       round.appendChild(title);
 
       var items = document.createElement('ul');
@@ -181,9 +181,9 @@
   }
 
   /**
-   * Tabellenzeilen (Pos., Spieler, Spiele = beendete Partien, AVG = Turnier-Average,
-   * Legs = Leg-Differenz, Punkte) in ein <tbody>
-   * rendern — gemeinsam für /control und /table. Stil: .standings in styles.css.
+   * Render standings rows (pos., player, played = finished matches, AVG = tournament
+   * average, legs = leg difference, points) into a <tbody>
+   * — shared by /control and /table. Style: .standings in styles.css.
    */
   function renderStandingsRows(tbody, standings) {
     tbody.textContent = '';
@@ -207,26 +207,26 @@
   }
 
   /**
-   * Champion-Zeile als Textstücke [text, fett], z. B. „3 Punkte aus 1 Sieg und 1 Remis"
-   * (Zahlen fett). Nach „aus" steht der Dativ: 1 Sieg, 2 Siegen.
+   * Champion line as text pieces [text, bold], e.g. "3 points from 1 win and 1 draw"
+   * (numbers in bold).
    */
   function championSummary(row) {
-    var parts = [[String(row.points), true], [row.points === 1 ? ' Punkt' : ' Punkte', false]];
+    var parts = [[String(row.points), true], [row.points === 1 ? ' point' : ' points', false]];
     var reasons = [];
-    if (row.wins > 0) reasons.push([String(row.wins), row.wins === 1 ? ' Sieg' : ' Siegen']);
-    if (row.draws > 0) reasons.push([String(row.draws), ' Remis']);
+    if (row.wins > 0) reasons.push([String(row.wins), row.wins === 1 ? ' win' : ' wins']);
+    if (row.draws > 0) reasons.push([String(row.draws), row.draws === 1 ? ' draw' : ' draws']);
     reasons.forEach(function (reason, i) {
-      parts[parts.length - 1][0] += i === 0 ? ' aus ' : ' und ';
+      parts[parts.length - 1][0] += i === 0 ? ' from ' : ' and ';
       parts.push([reason[0], true], [reason[1], false]);
     });
     return parts;
   }
 
   /**
-   * Endergebnis (/results): Champion = standings[0], Tabelle = alle standings in
-   * Reihenfolge, Platz wie überall geteilt bei Gleichstand (places).
+   * Final results (/results): champion = standings[0], table = all standings in
+   * order, places shared on a tie as everywhere else (places).
    * → { champion: { name, summary } | null,
-   *     rows: [{ place, name, played, record: 'S-U-N', legs: 'für:gegen', points, first }] }
+   *     rows: [{ place, name, played, record: 'W-D-L', legs: 'for:against', points, first }] }
    */
   function resultsView(state) {
     var standings = state.standings || [];
@@ -249,13 +249,13 @@
     };
   }
 
-  /** textContent nur bei Änderung setzen (kein unnötiges Repaint auf TVs). */
+  /** Set textContent only when it changes (no needless repaints on TVs). */
   function setText(node, text) {
     var value = text === null || text === undefined ? '' : String(text);
     if (node.textContent !== value) node.textContent = value;
   }
 
-  /** Checkout-Darts als Kind-Elemente rendern; ohne Checkout ausblenden. */
+  /** Render checkout darts as child elements; hide the node without a checkout. */
   function renderCheckout(node, checkout, tagName) {
     var key = checkout ? checkout.join(' ') : '';
     node.hidden = !checkout;
@@ -272,8 +272,8 @@
   }
 
   /**
-   * Anzeigename eines Felds im Checkout-Vorschlag. Die Engine bleibt bei der
-   * kanonischen Notation (Spec 5, z. B. "D25"); angezeigt wird, wie man es am Board sagt.
+   * Display name of a segment in the checkout suggestion. The engine keeps the
+   * canonical notation (spec 5, e.g. "D25"); the display uses what players say at the board.
    */
   var DART_LABELS = { D25: 'Bull' };
 
@@ -282,14 +282,13 @@
   }
 
   /**
-   * Erkennt eine gerade eingegebene 180 in der aktiven Partie, indem jeder neue
-   * STATE mit dem vorigen verglichen wird. check(state) liefert die playerId des
-   * Werfers oder null.
+   * Detects a 180 just entered in the active match by comparing each new STATE
+   * with the previous one. check(state) returns the thrower's playerId or null.
    *
-   * - Auslöser: genau eine neue, nicht gebustete Aufnahme mit 180 im selben Leg,
-   *   oder ein neuer Finish mit 180 (pendingFinish, z. B. Single-Out von 180).
-   * - Kein Auslöser beim ersten STATE (Seitenaufruf, nach reset() bei Reconnect),
-   *   bei Partie- oder Leg-Wechsel und bei UNDO.
+   * - Triggers on: exactly one new, non-bust visit of 180 in the same leg,
+   *   or a new finish with 180 (pendingFinish, e.g. single-out from 180).
+   * - Does not trigger on the first STATE (page load, after reset() on reconnect),
+   *   on a match or leg change, or on UNDO.
    */
   function create180Detector() {
     var last = null;

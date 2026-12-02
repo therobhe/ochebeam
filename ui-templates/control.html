@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Steuerpult (control)</title>
+<title>Darts Championship — Control (control)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .pl .rest{font-family:"Anton",sans-serif;font-size:4.6rem;line-height:.9;font-feature-settings:"tnum"}
 .pl .mini{color:var(--dim);display:flex;gap:1.2rem;font-weight:500;margin-top:.3rem}
 .pl .mini b{color:var(--chalk);font-weight:700}
-.pl .co{margin-top:.7rem;font-family:"Anton",sans-serif;font-size:1.3rem;color:var(--red);display:flex;gap:.8rem}/* Checkout; weg wenn kein Finish */
+.pl .co{margin-top:.7rem;font-family:"Anton",sans-serif;font-size:1.3rem;color:var(--red);display:flex;gap:.8rem}/* checkout; hidden when no finish is possible */
 .entry{margin-top:1.4rem;display:flex;gap:.8rem}
 .entry input{flex:1;font-family:"Anton",sans-serif;font-size:2.2rem;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--head);color:var(--chalk)}
 .entry input:focus{outline:none;border-color:var(--red)}
@@ -47,16 +47,16 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 </style>
 </head>
 <body>
-<header><h1>Darts WM — Steuerpult</h1><span class="phase">Gruppenphase, 501, Best of 10</span></header>
+<header><h1>Darts Championship — Control</h1><span class="phase">Group stage, 501, best of 10</span></header>
 <div class="wrap">
   <section>
-    <div class="ptitle">Partien</div>
+    <div class="ptitle">Matches</div>
     <ul class="matches">
       <li class="live"><span>Anna &ndash; Ben</span><span class="st">live</span></li>
-      <li><span>Anna &ndash; Cem</span><span class="st">offen</span></li>
-      <li><span>Ben &ndash; Cem</span><span class="st">offen</span></li>
+      <li><span>Anna &ndash; Cem</span><span class="st">open</span></li>
+      <li><span>Ben &ndash; Cem</span><span class="st">open</span></li>
     </ul>
-    <div class="setup">Setup: 3 Spieler, Double-Out: Anna</div>
+    <div class="setup">Setup: 3 players, double-out: Anna</div>
   </section>
   <section class="match">
     <div class="players">
@@ -73,17 +73,17 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
         <div class="body">
           <div class="rest">284</div>
           <div class="mini"><span>Legs <b>2</b></span><span>&#216; <b>52.1</b></span></div>
-          <!-- kein Checkout: Ben nicht auscheckbar -->
+          <!-- no checkout: Ben cannot check out -->
         </div>
       </div>
     </div>
     <div class="entry">
-      <input value="140" inputmode="numeric" aria-label="3-Dart-Summe eingeben">
+      <input value="140" inputmode="numeric" aria-label="Enter 3-dart total">
       <button class="btn ok">OK</button>
       <button class="btn undo">Undo</button>
     </div>
-    <!-- Erscheint, sobald eine Aufnahme auf 0 fuehrt -> sendet CONFIRM_CHECKOUT {dartsUsed} -->
-    <div class="finish"><span class="h">Finish!</span><span class="lbl">Wie viele Darts?</span><span class="n"><button>1</button><button>2</button><button>3</button></span></div>
+    <!-- Appears as soon as a visit reaches 0 -> sends CONFIRM_CHECKOUT {dartsUsed} -->
+    <div class="finish"><span class="h">Finish!</span><span class="lbl">How many darts?</span><span class="n"><button>1</button><button>2</button><button>3</button></span></div>
   </section>
 </div>
 </body>

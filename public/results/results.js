@@ -1,7 +1,7 @@
 /*
- * /results — read-only Endergebnis: Champion (standings[0]) und Abschlusstabelle.
- * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
- * /livescore und /lounge blenden diese Seite bei phase === 'finished' als Vollbild ein
+ * /results — read-only final results: champion (standings[0]) and final table.
+ * Renders nothing but the received STATE; never sends anything.
+ * /livescore and /lounge overlay this page full screen when phase === 'finished'
  * (DartsEffects.showResults).
  */
 (function () {
@@ -11,9 +11,9 @@
 
   var page = $('page');
   var wait = $('wait');
-  var MAX_RS = 1; // vh — Größen wie im Template
+  var MAX_RS = 1; // vh — sizes as in the template
 
-  /** Langen Champion-Namen (einzeilig) nur so weit verkleinern, dass er in seinen Kasten passt. */
+  /** Shrink a long champion name (single line) just enough to fit its box. */
   function fitChampName() {
     var name = $('champName');
     name.style.fontSize = '';
@@ -23,8 +23,8 @@
   }
 
   /**
-   * Größtes --rs (höchstens 1vh), bei dem Champion und Tabelle ohne Scrollen in die
-   * Seite passen. Gemessen, nicht geschätzt.
+   * Largest --rs (at most 1vh) at which the champion and the table fit on the page
+   * without scrolling. Measured, not estimated.
    */
   function fit() {
     if (page.hidden) return;
@@ -66,7 +66,7 @@
       cell(tr, 'pl', row.place);
       cell(tr, 'nm', row.name);
       cell(tr, 'r', row.played);
-      cell(tr, 'r bil', row.record);
+      cell(tr, 'r rec', row.record);
       cell(tr, 'r legs', row.legs);
       cell(tr, 'pts', row.points);
       tbody.appendChild(tr);
@@ -75,7 +75,7 @@
 
   function render(state) {
     R.setText($('tournamentName'), R.tournamentName(state));
-    R.setTitle(state, 'Endergebnis');
+    R.setTitle(state, 'Final Results');
 
     var view = R.resultsView(state);
     var finished = state.phase === 'finished' && !!view.champion;
@@ -90,7 +90,7 @@
   }
 
   window.addEventListener('resize', fit);
-  // Webfonts laden asynchron und ändern die Maße → danach neu einpassen
+  // Web fonts load asynchronously and change the measurements → refit afterwards
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
   window.DartsWS.connect({ role: 'display', onState: render });

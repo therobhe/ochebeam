@@ -1,129 +1,129 @@
 # ochecast
 
-Selbstgehostete Web-App für ein Darts-Turnier im Heimnetz: **X01, jeder gegen jeden**, mit Scoring-Engine, Tabelle und Live-Anzeigen auf mehreren Fernsehern.
+A self-hosted web app for running a darts tournament on your home network: **X01, round robin**, with a scoring engine, standings and live displays on several TVs.
 
-Der Server läuft auf einem Rechner. TVs, Handys und Laptops sind reine Browser-Clients und bekommen jeden Spielstand sofort per WebSocket. Keine Cloud, kein Konto, keine Bezahldienste: nur Node.js mit `express` und `ws`.
+The server runs on one computer. TVs, phones and laptops are plain browser clients and receive every score update instantly over WebSocket. No cloud, no account, no paid services: just Node.js with `express` and `ws`.
 
 ```
-             ┌──────────────── Rechner (Server) ────────────────┐
-  Eingabe →  │  /control  ──Commands──▶  Node-Server             │
-             │                           Engine · state.json    │
+             ┌─────────────── Computer (server) ────────────────┐
+   Input  →  │  /control  ──commands──▶  Node server             │
+             │                           engine · state.json    │
              └───────────────┬───────────────────────────────────┘
-                             │ voller STATE per WebSocket
+                             │ full STATE over WebSocket
          ┌───────────────────┼─────────────────────┐
          ▼                   ▼                     ▼
    /livescore           /lounge                /table
-   Live-Score      Kamera + Score + Tabelle   Tabelle
+   live score     camera + score + standings  standings
                          ▲
-                         └── Kamerabild direkt vom Handy (MJPEG)
+                         └── camera feed straight from the phone (MJPEG)
 ```
 
-## Oberflächen
+## Pages
 
-| URL | Zweck | Schreibt? |
+| URL | Purpose | Writes? |
 |---|---|---|
-| `/control` | **Steuerpult**: Turnier einrichten, Partien wählen, Aufnahmen eintragen, Undo | ✅ einzige Schreib-Oberfläche |
-| `/livescore` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
-| `/lounge` | Kamerabild vollflächig (zwei Kameras: Splitscreen Board/Spieler), Scoreboard-Block, Tabelle als Laufband | — |
-| `/table` | Tabelle und Übersicht aller Spiele als eigene Seite (TV oder Handy) | — |
-| `/results` | **Endergebnis** nach der letzten Partie: Champion und Abschlusstabelle | — |
+| `/control` | **Control panel**: set up the tournament, pick matches, enter visits, undo | ✅ the only page that writes |
+| `/livescore` | Large live score of the active match (remaining, legs, average, checkout) | — |
+| `/lounge` | Full-screen camera feed (two cameras: board/player split screen), scoreboard block, standings as a ticker | — |
+| `/table` | Standings and an overview of all matches as a separate page (TV or phone) | — |
+| `/results` | **Final results** after the last match: champion and final table | — |
 
-Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/livescore` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers. Ist die **letzte Partie beendet**, schalten `/livescore` und `/lounge` von selbst auf das Endergebnis um. Wird das Ende per Undo zurückgenommen, kehren sie zur Partie zurück.
+All displays are "dumb": they only render the game state they receive, reconnect by themselves after TV standby or Wi-Fi dropouts, and show "No connection" while disconnected. On a **180**, `/livescore` and `/lounge` show a pulsing full-screen overlay with the thrower's name for three seconds. Once the **last match is over**, `/livescore` and `/lounge` switch to the final results automatically. If the end is undone, they return to the match.
 
-## Schnellstart
+## Quick start
 
-Voraussetzung: **Node.js ≥ 20**.
+Requirement: **Node.js ≥ 20**.
 
 ```bash
 npm install
 npm start
 ```
 
-Beim Start gibt der Server alle Adressen aus, inklusive der LAN-IP für die TVs:
+On startup the server prints all addresses, including the LAN IP for the TVs:
 
 ```
-Darts-WM Server läuft auf Port 3000 (State: …/state.json)
+ochecast server running on port 3000 (state: …/state.json)
   Control:   http://localhost:3000/control
-  Panasonic: <server-ip>:3000/panasonic
-  Lounge:    <server-ip>/lounge
-  Tabelle:   <server-ip>/table
-  Ergebnis:  <server-ip>/results
+  Livescore: http://<server-ip>:3000/livescore
+  Lounge:    http://<server-ip>:3000/lounge
+  Table:     http://<server-ip>:3000/table
+  Results:   http://<server-ip>:3000/results
 ```
 
-> **Wichtig:** Das Steuerpult auf dem Server-Rechner über **`localhost`** öffnen. Befehle werden aus Sicherheitsgründen nur von dort angenommen (siehe [Konfiguration](#konfiguration)).
+> **Important:** Open the control panel on the server computer via **`localhost`**. For security reasons, commands are only accepted from there (see [Configuration](#configuration)).
 
-## Konfiguration
+## Configuration
 
-`config.json` im Projektverzeichnis:
+`config.json` in the project directory:
 
 ```json
 {
   "port": 3000,
-  "cameraStreamUrl": "http://<handy-ip>:8080/video",
+  "cameraStreamUrl": "http://<phone-ip>:8080/video",
   "playerCameraStreamUrl": "http://<player-cam-ip>:8080/video",
   "allowRemoteControl": false
 }
 ```
 
-| Feld | Bedeutung |
+| Field | Meaning |
 |---|---|
-| `port` | HTTP- und WebSocket-Port. |
-| `cameraStreamUrl` | **Board-Cam** für `/lounge`, am einfachsten MJPEG (z. B. aus einer IP-Webcam-App auf dem Handy). Das Bild geht direkt von der Kamera an den TV, nicht über den Server. Solange der Platzhalter mit `<…>` drinsteht, gilt die Kamera als nicht eingerichtet. |
-| `playerCameraStreamUrl` | **Player Cam** (optional), gleiche Anforderungen wie oben. Liefern beide Kameras ein Bild, zeigt die Lounge einen Splitscreen (Board-Cam links, Player Cam rechts). Liefert nur eine ein Bild, läuft diese im Vollbild; liefert keine, steht dort „Kamerabild". Fällt eine Kamera aus oder kommt dazu, wechselt die Lounge automatisch. |
-| `allowRemoteControl` | `false` (Standard): Nur Verbindungen vom Server-Rechner selbst dürfen Befehle senden. `true`: Steuern auch von anderen Geräten im Netz, z. B. einem Tablet. Dann kann jeder im WLAN mitschreiben. |
+| `port` | HTTP and WebSocket port. |
+| `cameraStreamUrl` | **Board cam** for `/lounge`, easiest as MJPEG (e.g. from an IP webcam app on a phone). The feed goes straight from the camera to the TV, not through the server. As long as the `<…>` placeholder is in there, the camera counts as not set up. |
+| `playerCameraStreamUrl` | **Player cam** (optional), same requirements as above. If both cameras deliver a picture, the lounge shows a split screen (board cam left, player cam right). If only one does, it runs full screen; if none does, the lounge shows "Camera feed". If a camera drops out or comes back, the lounge switches automatically. |
+| `allowRemoteControl` | `false` (default): only connections from the server computer itself may send commands. `true`: control from other devices on the network too, e.g. a tablet. Then anyone on the Wi-Fi can enter scores. |
 
-Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/zu/state.json`.
+Environment variables override the file: `PORT=4000` and `STATE_FILE=/path/to/state.json`.
 
-## Am Turniertag
+## On tournament day
 
-1. **Server-Rechner:** Im Router eine feste LAN-IP reservieren (oder `<rechnername>.local` nutzen), damit die Lesezeichen auf den TVs gültig bleiben. Dann `npm start`.
-2. **Kameras:** Board-Cam und ggf. Player Cam müssen einen MJPEG-Stream im LAN liefern (IP-Kamera oder IP-Kamera-App auf dem Handy); die URLs als `cameraStreamUrl` bzw. `playerCameraStreamUrl` eintragen. `config.json` wird nur beim Start gelesen: nach Änderungen den Server neu starten.
-3. **TVs:** `http://<server-ip>:3000/livescore` bzw. `/lounge` einmal öffnen, als Startseite oder Lesezeichen speichern und im Vollbild- oder Kiosk-Modus anzeigen. Die Seiten sind in Viewport-Einheiten gebaut und overscan-sicher.
-4. **Internet:** Die Schriften (Anton, Hanken Grotesk) kommen von Google Fonts. Ohne Internet funktioniert alles, sieht aber mit Systemschriften anders aus.
+1. **Server computer:** reserve a fixed LAN IP in your router (or use `<hostname>.local`) so the bookmarks on the TVs stay valid. Then run `npm start`.
+2. **Cameras:** the board cam and, optionally, the player cam must provide an MJPEG stream on the LAN (an IP camera or an IP camera app on a phone); enter the URLs as `cameraStreamUrl` and `playerCameraStreamUrl`. `config.json` is only read at startup: restart the server after changes.
+3. **TVs:** open `http://<server-ip>:3000/livescore` or `/lounge` once, save it as the start page or a bookmark and show it in full-screen or kiosk mode. The pages are built in viewport units and are overscan-safe.
+4. **Internet:** the fonts (Anton, Hanken Grotesk) come from Google Fonts. Everything works without internet, but looks different with system fonts.
 
-## Bedienung des Steuerpults
+## Using the control panel
 
 **Setup**
-- **Turniername** eingeben. Er erscheint auf allen Anzeigen und im Browser-Tab; leer lassen für „Darts WM".
-- Startscore wählen (**501 / 301 / 170**) und **Legs pro Partie** festlegen.
-- Spieler hinzufügen. **Double-Out** ist pro Spieler einstellbar, Standard ist Single-Out. Spieler lassen sich umbenennen oder entfernen.
-- **Turnier starten** erzeugt alle Paarungen, aufgeteilt in Runden, in denen jeder höchstens einmal spielt. Danach sind Spieler und Einstellungen fest.
+- Enter a **tournament name**. It appears on every display and in the browser tab; leave it empty for "Darts Championship".
+- Choose the start score (**501 / 301 / 170**) and set the **legs per match**.
+- Add players. **Double-out** can be set per player; single-out is the default. Players can be renamed or removed.
+- **Start tournament** creates all pairings, split into rounds in which everyone plays at most once. After that, players and settings are fixed.
 
-**Spielbetrieb**
-- Links eine **Partie anklicken** (nach Runden gruppiert). Sie wird damit auch auf allen Anzeigen gezeigt.
-- Bei einer offenen Partie wählen, **wer Leg 1 anwirft**.
-- **3-Dart-Summe** (0–180) eingeben und **Enter**. Ungültige Eingaben werden direkt angemerkt und nicht gesendet. Unmögliche Summen wie 179 werden mit Hinweis trotzdem eingetragen.
-- Bringt eine Aufnahme den Rest auf 0, erscheint der **Finish-Dialog**: „Wie viele Darts?" mit den Tasten **1–3**. Die Angabe zählt nur für den Average. Unmögliche Werte sind gesperrt (170 geht nur mit 3 Darts).
-- **Undo** (Button oder **⌘Z / Strg+Z** bei leerem Eingabefeld) nimmt immer genau einen Schritt zurück: einen offenen Finish, die letzte Aufnahme oder auch einen Leg-Wechsel bzw. ein Match-Ende. Mehrfach drücken geht zurück bis zum Partiebeginn.
-- Unter der aktiven Partie steht die **Tabelle**.
-- Ist die letzte Partie beendet, steht oben „Turnier beendet" und die Anzeigen zeigen das **Endergebnis**. Undo bleibt möglich und öffnet die letzte Partie wieder.
+**During play**
+- **Click a match** on the left (grouped by round). It is then also shown on all displays.
+- For a match that hasn't started, choose **who throws first in leg 1**.
+- Enter the **3-dart total** (0–180) and press **Enter**. Invalid input is flagged right away and not sent. Impossible totals such as 179 are entered anyway, with a warning.
+- When a visit brings the remaining score to 0, the **finish prompt** appears: "How many darts?" with keys **1–3**. The answer only matters for the average. Impossible values are disabled (170 takes 3 darts).
+- **Undo** (button, or **⌘Z / Ctrl+Z** with an empty input field) always reverts exactly one step: a pending finish, the last visit, or even a leg change or the end of a match. Press it repeatedly to go back to the start of the match.
+- The **standings** are shown below the active match.
+- Once the last match is over, the header reads "Tournament finished" and the displays show the **final results**. Undo still works and reopens the last match.
 
-## Spielregeln
+## Rules
 
-- **X01:** Eingabe ist die Summe der drei Darts pro Aufnahme. Wer am Wurf ist, wechselt nach jeder Aufnahme.
-- **Bust:** Überwerfen (Rest < 0) oder, bei Double-Out, Rest 1. Die Aufnahme verfällt, der Rest bleibt, der Gegner ist dran. Für den Average zählt sie als 3 Darts mit 0 Punkten.
-- **Finish:** Rest genau 0. Bei Double-Out kann die App nicht prüfen, ob der letzte Dart ein Double war. **Der Schreiber ist Schiedsrichter.**
-- **Legs:** Jede Partie hat eine feste Anzahl Legs, die **immer komplett** gespielt wird. Bei gerader Anzahl ist ein **Remis** möglich.
-- **Anwurf:** Leg 1 wird gewählt, danach wird strikt abgewechselt, unabhängig davon, wer das Leg gewonnen hat.
-- **3-Dart-Average:** über die ganze Partie, `Punkte ÷ Darts × 3`.
-- **Checkout-Vorschlag:** erscheint, sobald ein Spieler mit höchstens 3 Darts auschecken kann, unter Beachtung seiner Out-Regel. Weniger Darts gehen vor, dann der höchste erste Dart.
-- **Tabelle:** Sieg 2, Remis 1, Niederlage 0 Punkte. Sortiert nach Punkten, dann Leg-Differenz, dann Name. Gleiche Punkte und gleiche Leg-Differenz teilen sich den Platz. Die Spalte **Spiele** zählt die beendeten Partien eines Spielers. Die Spalte **AVG** zeigt den Turnier-Average eines Spielers über alle bisher geworfenen Aufnahmen, inklusive der laufenden Partie; er fließt nicht in die Sortierung ein.
+- **X01:** the input is the total of the three darts of a visit. The turn passes to the opponent after every visit.
+- **Bust:** scoring more than the remaining score (below 0) or, with double-out, leaving 1. The visit doesn't count, the remaining score stays and it's the opponent's turn. For the average it counts as 3 darts with 0 points.
+- **Finish:** exactly 0 left. With double-out the app can't check whether the last dart was a double. **The scorer is the referee.**
+- **Legs:** every match has a fixed number of legs, which are **always played in full**. With an even number, a **draw** is possible.
+- **First throw:** chosen for leg 1, then strictly alternating, regardless of who won the leg.
+- **3-dart average:** over the whole match, `points ÷ darts × 3`.
+- **Checkout suggestion:** appears as soon as a player can check out with at most 3 darts, respecting their out rule. Fewer darts come first, then the highest first dart.
+- **Standings:** win 2, draw 1, loss 0 points. Sorted by points, then leg difference, then name. Equal points and equal leg difference share a place. The **Played** column counts a player's finished matches. The **AVG** column shows a player's tournament average over all visits thrown so far, including the match in progress; it does not affect the sort order.
 
-## Neues Turnier
+## New tournament
 
-Es gibt bewusst keinen Reset-Knopf. Für ein neues Turnier den Server stoppen, `state.json` löschen und neu starten.
+There is deliberately no reset button. For a new tournament, stop the server, delete `state.json` and start again.
 
-Der Spielstand wird nach jeder Eingabe in `state.json` gesichert. Stürzt der Server ab oder wird der Rechner neu gestartet, geht es nach `npm start` genau dort weiter. Eine beschädigte Datei wird als `state.json.corrupt-<zeitstempel>` beiseitegelegt statt überschrieben.
+The game state is saved to `state.json` after every input. If the server crashes or the computer restarts, `npm start` picks up exactly where it left off. A corrupt file is moved aside as `state.json.corrupt-<timestamp>` instead of being overwritten.
 
-## Entwicklung
+## Development
 
 ```bash
-npm test          # Unit- und Integrationstests (node:test, ohne Zusatzpakete)
-npm start         # Server
-npm run cmd -- <TYPE> ['<payload-json>'] [--full]   # einzelnen Befehl an den laufenden Server senden
+npm test          # unit and integration tests (node:test, no extra packages)
+npm start         # server
+npm run cmd -- <TYPE> ['<payload-json>'] [--full]   # send a single command to the running server
 ```
 
-`npm run cmd` steuert den Server ohne Oberfläche, praktisch zum Ausprobieren:
+`npm run cmd` controls the server without a UI, handy for trying things out:
 
 ```bash
 npm run cmd -- SETUP_TOURNAMENT '{"startScore":501,"legsPerMatch":2}'
@@ -135,63 +135,63 @@ npm run cmd -- START_MATCH '{"matchId":"m1"}'
 npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'
 ```
 
-Den aktuellen Stand liefert `GET /api/state` als JSON.
+`GET /api/state` returns the current state as JSON.
 
-### Projektstruktur
+### Project structure
 
 ```
 server/
-  index.js            Express + WebSocket, Befehle verteilen, Broadcast, Persistenz
-  state.js            Initialzustand, state.json laden/speichern, Client-Sicht
-  commands.js         ein Handler je Befehl (atomar: Fehler ändern nichts)
-  engine/             reine Spiellogik, ohne I/O
-    x01.js            Bust/Finish, Summen-Validierung, Average
-    checkout.js       Checkout-Vorschläge
-    standings.js      Tabelle
-    tournament.js     Paarungen, Leg-/Match-Ablauf, Finish-Abfrage, Undo
+  index.js            Express + WebSocket, command dispatch, broadcast, persistence
+  state.js            initial state, loading/saving state.json, client view
+  commands.js         one handler per command (atomic: errors change nothing)
+  engine/             pure game logic, no I/O
+    x01.js            bust/finish, total validation, average
+    checkout.js       checkout suggestions
+    standings.js      standings
+    tournament.js     pairings, leg/match flow, finish prompt, undo
 public/
-  control/            Steuerpult
-  livescore/          Live-Score
-  lounge/             Kamera + Score + Tabellen-Laufband
-  table/              Standalone-Tabelle
-  results/            Endergebnis (Champion + Abschlusstabelle)
+  control/            control panel
+  livescore/          live score
+  lounge/             camera + score + standings ticker
+  table/              standalone standings
+  results/            final results (champion + final table)
   shared/             ws-client.js, render.js, effects.js, styles.css
-scripts/send.js       CLI für npm run cmd
-test/                 Tests für Engine, Befehle, Server und Render-Logik
-ui-templates/         ursprüngliche HTML-Layouts der Oberflächen
+scripts/send.js       CLI for npm run cmd
+test/                 tests for engine, commands, server and render logic
+ui-templates/         original HTML layouts of the pages
 ```
 
-Die Frontends sind Vanilla HTML/CSS/JS als klassische ES2015-Skripte, ohne Module und ohne Build-Schritt, damit sie auch in älteren TV-Browsern laufen.
+The frontends are vanilla HTML/CSS/JS as classic ES2015 scripts, without modules and without a build step, so they also run in older TV browsers.
 
-### WebSocket-Protokoll
+### WebSocket protocol
 
-Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=display` (Anzeigen).
+Connection: `ws://<server>:<port>/ws?role=control` (control panel) or `?role=display` (displays).
 
-- **Server → Client:** `{ "type": "STATE", "state": … }`, der volle Spielstand, beim Verbinden und nach jeder Änderung. Ein abgelehnter Befehl geht nur an den Absender zurück: `{ "type": "ERROR", "message": "…" }`. Alle 15 Sekunden kommt außerdem `{ "type": "HEARTBEAT" }`. Bleibt das 40 Sekunden aus, bauen die Seiten die Verbindung selbst neu auf, etwa wenn ein TV aus dem Standby kommt.
-- **Client → Server** (nur `/control`): `{ "type": …, "payload": … }`
-- **Schreibrecht:** nur `role=control` vom Server-Rechner selbst (oder mit `allowRemoteControl: true` von überall). Kommt die Verbindung aus einem Browser, muss die Seite vom Server stammen; eine andere Website im selben Browser kann also keine Befehle schicken.
+- **Server → client:** `{ "type": "STATE", "state": … }`, the full game state, on connect and after every change. A rejected command goes back to the sender only: `{ "type": "ERROR", "message": "…" }`. Every 15 seconds there is also `{ "type": "HEARTBEAT" }`. If it stays away for 40 seconds, the pages rebuild the connection themselves, for example when a TV wakes from standby.
+- **Client → server** (`/control` only): `{ "type": …, "payload": … }`
+- **Write access:** only `role=control` from the server computer itself (or from anywhere with `allowRemoteControl: true`). If the connection comes from a browser, the page must have been served by this server; another website in the same browser therefore cannot send commands.
 
-| Befehl | Payload | Phase |
+| Command | Payload | Phase |
 |---|---|---|
-| `SETUP_TOURNAMENT` | `{ name?, startScore?, legsPerMatch? }` | Setup |
-| `ADD_PLAYER` | `{ name, doubleOut? }` | Setup |
-| `EDIT_PLAYER` | `{ playerId, name?, doubleOut? }` | Setup |
-| `REMOVE_PLAYER` | `{ playerId }` | Setup |
-| `START_TOURNAMENT` | `{}` | Setup |
-| `SET_ACTIVE_MATCH` | `{ matchId }` (`null` = keine) | Turnier |
-| `START_MATCH` | `{ matchId, firstLegStarterId? }` | Turnier |
-| `ENTER_VISIT` | `{ matchId, sum }` | Turnier |
-| `CONFIRM_CHECKOUT` | `{ matchId, dartsUsed }` | Turnier |
-| `UNDO` | `{ matchId }` | Turnier |
+| `SETUP_TOURNAMENT` | `{ name?, startScore?, legsPerMatch? }` | setup |
+| `ADD_PLAYER` | `{ name, doubleOut? }` | setup |
+| `EDIT_PLAYER` | `{ playerId, name?, doubleOut? }` | setup |
+| `REMOVE_PLAYER` | `{ playerId }` | setup |
+| `START_TOURNAMENT` | `{}` | setup |
+| `SET_ACTIVE_MATCH` | `{ matchId }` (`null` = none) | tournament |
+| `START_MATCH` | `{ matchId, firstLegStarterId? }` | tournament |
+| `ENTER_VISIT` | `{ matchId, sum }` | tournament |
+| `CONFIRM_CHECKOUT` | `{ matchId, dartsUsed }` | tournament |
+| `UNDO` | `{ matchId }` | tournament |
 
-Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Tabellenzeile enthält `standings[].average` (Turnier-Average, `null` ohne Würfe). Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen. `phase` ist `setup`, `running` oder `finished`. `finished` gilt, sobald alle Partien beendet sind; der Server leitet das nach jedem Befehl neu ab, sodass Undo wieder `running` ergibt.
+The state that is sent also contains derived values so the displays don't have to calculate anything: `match.averageA/B`, `currentLeg.checkoutA/B` and `currentLeg.pendingFinish.minDarts`. The leg history `match.legs`, which the server needs for undo, is not sent. Every standings row contains `standings[].average` (tournament average, `null` without throws). Every match also carries its round `match.round` (starting at 1); older saves without this field get it on load from the order of the pairings. `phase` is `setup`, `running` or `finished`. `finished` applies as soon as all matches are over; the server re-derives it after every command, so undo gives `running` again.
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| Steuerpult meldet „Nur /control auf dem Mac darf Befehle senden" | Über `http://localhost:<port>/control` öffnen, nicht über die LAN-IP. Oder `allowRemoteControl: true` setzen. |
-| TV zeigt „Keine Verbindung" | Server läuft? Gleiches WLAN? Stimmt die IP? Die Seite verbindet sich selbst neu, sobald der Server erreichbar ist. |
-| Kein Kamerabild in der Lounge (oder kein Splitscreen) | Läuft die Kamera bzw. Kamera-App? Stimmen `cameraStreamUrl` und `playerCameraStreamUrl`? Sie muss direkt auf den MJPEG-Stream zeigen (z. B. `…/video/mjpeg`), nicht auf die Startseite der App. HTTPS mit selbstsigniertem Zertifikat blockiert der Browser ohne Meldung, also in der App auf HTTP umstellen. Die URL im Browser des TVs direkt testen. Die Lounge versucht es alle 5 Sekunden erneut, für jede Kamera einzeln. |
-| Port belegt | Anderen `port` in `config.json` eintragen oder `PORT=4000 npm start`. |
-| Schriften sehen anders aus | Kein Internetzugang für Google Fonts. Funktional ohne Auswirkung. |
+| Control panel says "Only /control on the host machine may send commands" | Open it via `http://localhost:<port>/control`, not via the LAN IP. Or set `allowRemoteControl: true`. |
+| TV shows "No connection" | Is the server running? Same Wi-Fi? Is the IP right? The page reconnects by itself as soon as the server is reachable. |
+| No camera feed in the lounge (or no split screen) | Is the camera or camera app running? Are `cameraStreamUrl` and `playerCameraStreamUrl` right? They must point straight at the MJPEG stream (e.g. `…/video/mjpeg`), not at the app's start page. Browsers silently block HTTPS with a self-signed certificate, so switch the app to HTTP. Test the URL directly in the TV's browser. The lounge retries every 5 seconds, for each camera separately. |
+| Port in use | Enter a different `port` in `config.json`, or run `PORT=4000 npm start`. |
+| Fonts look different | No internet access for Google Fonts. No functional impact. |

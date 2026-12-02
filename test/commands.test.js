@@ -12,7 +12,7 @@ import {
 } from '../server/state.js';
 import { EngineError } from '../server/engine/errors.js';
 
-/** Führt mehrere Commands nacheinander aus. */
+/** Runs several commands one after another. */
 function run(state, ...commands) {
   for (const [type, payload] of commands) state = applyCommand(state, { type, payload });
   return state;
@@ -34,10 +34,10 @@ function setupThree(config = { startScore: 170, legsPerMatch: 2 }) {
 const idOf = (state, name) => state.players.find((p) => p.name === name).id;
 
 describe('state', () => {
-  test('Initialzustand entspricht Spec 7', () => {
+  test('initial state matches spec 7', () => {
     assert.deepEqual(createInitialState(), {
       phase: 'setup',
-      config: { name: 'Darts WM', startScore: 501, legsPerMatch: 10 },
+      config: { name: 'Darts Championship', startScore: 501, legsPerMatch: 10 },
       players: [],
       matches: [],
       activeMatchId: null,
@@ -45,7 +45,7 @@ describe('state', () => {
     });
   });
 
-  test('save/load: Roundtrip, fehlende Datei, defekte Datei', () => {
+  test('save/load: round trip, missing file, corrupt file', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
     const file = path.join(dir, 'state.json');
     const silent = { warn() {} };
@@ -57,13 +57,13 @@ describe('state', () => {
     assert.deepEqual(loadState(file, silent), state);
     assert.equal(fs.existsSync(`${file}.tmp`), false);
 
-    fs.writeFileSync(file, '{ kaputt');
+    fs.writeFileSync(file, '{ broken');
     assert.deepEqual(loadState(file, silent), createInitialState());
     assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('state.json.corrupt-')));
     fs.rmSync(dir, { recursive: true });
   });
 
-  test('load: älterer Spielstand ohne `round` bekommt die Runden aus der Reihenfolge', () => {
+  test('load: an older save without `round` gets the rounds from the order', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
     const file = path.join(dir, 'state.json');
     for (const [names, expected] of [
@@ -76,14 +76,14 @@ describe('state', () => {
       assert.deepEqual(s.matches.map((m) => m.round), expected);
 
       const old = structuredClone(s);
-      for (const m of old.matches) delete m.round; // Stand vor Einführung von `round`
+      for (const m of old.matches) delete m.round; // as saved before `round` existed
       saveState(file, old);
       assert.deepEqual(loadState(file).matches.map((m) => m.round), expected);
     }
     fs.rmSync(dir, { recursive: true });
   });
 
-  test('toClientState: Averages + Checkouts abgeleitet, Leg-Historie weggelassen', () => {
+  test('toClientState: averages + checkouts derived, leg history left out', () => {
     let s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const m = s.matches.find((x) => x.playerAId === idOf(s, 'Anna') || x.playerBId === idOf(s, 'Anna'));
     s = run(s, ['START_MATCH', { matchId: m.id, firstLegStarterId: idOf(s, 'Anna') }], [
@@ -96,27 +96,27 @@ describe('state', () => {
 
     assert.equal(client[`average${annaSide}`], 130);
     assert.equal(client[`average${otherSide}`], 0);
-    assert.deepEqual(client.currentLeg[`checkout${annaSide}`], ['D20']); // Anna 40, Double-Out
+    assert.deepEqual(client.currentLeg[`checkout${annaSide}`], ['D20']); // Anna 40, double-out
     assert.deepEqual(client.currentLeg[`checkout${otherSide}`], ['T20', 'T20', 'D25']); // 170
     assert.equal('legs' in client, false);
-    // Persistierter State bleibt unverändert im Modell
+    // the persisted state keeps the model unchanged
     assert.ok(Array.isArray(s.matches.find((x) => x.id === m.id).legs));
     assert.equal('averageA' in s.matches[0], false);
   });
 
-  test('toClientState: pendingFinish.minDarts für die Finish-Abfrage', () => {
+  test('toClientState: pendingFinish.minDarts for the finish prompt', () => {
     let s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const m = s.matches[0];
     s = run(s, ['START_MATCH', { matchId: m.id }], ['ENTER_VISIT', { matchId: m.id, sum: 170 }]);
     const leg = toClientState(s).matches[0].currentLeg;
-    assert.equal(leg.pendingFinish.minDarts, 3); // 170 geht nur mit 3 Darts
-    assert.equal(s.matches[0].currentLeg.pendingFinish.minDarts, undefined); // nicht persistiert
+    assert.equal(leg.pendingFinish.minDarts, 3); // 170 takes 3 darts
+    assert.equal(s.matches[0].currentLeg.pendingFinish.minDarts, undefined); // not persisted
     assert.equal(toClientState(run(s, ['UNDO', { matchId: m.id }])).matches[0].currentLeg.pendingFinish, null);
   });
 });
 
-describe('commands — Setup', () => {
-  test('alle Command-Typen aus Spec 8 sind vorhanden', () => {
+describe('commands — setup', () => {
+  test('all command types from spec 8 exist', () => {
     assert.deepEqual([...COMMAND_TYPES].sort(), [
       'ADD_PLAYER',
       'CONFIRM_CHECKOUT',
@@ -131,39 +131,39 @@ describe('commands — Setup', () => {
     ]);
   });
 
-  test('SETUP_TOURNAMENT setzt Config und validiert', () => {
+  test('SETUP_TOURNAMENT sets the config and validates it', () => {
     const s = run(createInitialState(), ['SETUP_TOURNAMENT', { startScore: 301, legsPerMatch: 4 }]);
-    assert.deepEqual(s.config, { name: 'Darts WM', startScore: 301, legsPerMatch: 4 });
+    assert.deepEqual(s.config, { name: 'Darts Championship', startScore: 301, legsPerMatch: 4 });
     rejects(s, 'SETUP_TOURNAMENT', { startScore: 401, legsPerMatch: 4 });
     rejects(s, 'SETUP_TOURNAMENT', { startScore: 501, legsPerMatch: 0 });
   });
 
-  test('SETUP_TOURNAMENT setzt den Turniernamen (Default „Darts WM")', () => {
+  test('SETUP_TOURNAMENT sets the tournament name (default "Darts Championship")', () => {
     let s = run(createInitialState(), ['SETUP_TOURNAMENT', { name: '  Ochecast   Cup 2026 ' }]);
     assert.deepEqual(s.config, { name: 'Ochecast Cup 2026', startScore: 501, legsPerMatch: 10 });
 
-    s = run(s, ['SETUP_TOURNAMENT', { legsPerMatch: 4 }]); // andere Felder lassen den Namen stehen
+    s = run(s, ['SETUP_TOURNAMENT', { legsPerMatch: 4 }]); // other fields leave the name alone
     assert.equal(s.config.name, 'Ochecast Cup 2026');
 
-    assert.equal(run(s, ['SETUP_TOURNAMENT', { name: '   ' }]).config.name, 'Darts WM'); // leer → Default
+    assert.equal(run(s, ['SETUP_TOURNAMENT', { name: '   ' }]).config.name, 'Darts Championship'); // empty → default
     rejects(s, 'SETUP_TOURNAMENT', { name: 'x'.repeat(41) });
     rejects(s, 'SETUP_TOURNAMENT', { name: 42 });
 
     const started = run(s, ['ADD_PLAYER', { name: 'A' }], ['ADD_PLAYER', { name: 'B' }], ['START_TOURNAMENT', {}]);
-    rejects(started, 'SETUP_TOURNAMENT', { name: 'Anderer Name' }); // nach dem Start fest
+    rejects(started, 'SETUP_TOURNAMENT', { name: 'Other Name' }); // fixed after the start
   });
 
-  test('load: älterer Spielstand ohne Turniernamen bekommt „Darts WM"', () => {
+  test('load: an older save without a tournament name gets "Darts Championship"', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
     const file = path.join(dir, 'state.json');
     const old = setupThree();
-    old.config = { startScore: 301, legsPerMatch: 4 }; // Stand vor Einführung von name
+    old.config = { startScore: 301, legsPerMatch: 4 }; // as saved before `name` existed
     saveState(file, old);
-    assert.deepEqual(loadState(file).config, { name: 'Darts WM', startScore: 301, legsPerMatch: 4 });
+    assert.deepEqual(loadState(file).config, { name: 'Darts Championship', startScore: 301, legsPerMatch: 4 });
     fs.rmSync(dir, { recursive: true });
   });
 
-  test('ADD_PLAYER legt Spieler mit kurzer ID an', () => {
+  test('ADD_PLAYER creates players with a short ID', () => {
     const s = setupThree();
     assert.equal(s.players.length, 3);
     assert.match(s.players[0].id, /^p_[0-9a-f]{8}$/);
@@ -178,15 +178,15 @@ describe('commands — Setup', () => {
     assert.equal(new Set(s.players.map((p) => p.id)).size, 3);
   });
 
-  test('ADD_PLAYER validiert Name und doubleOut', () => {
+  test('ADD_PLAYER validates name and doubleOut', () => {
     const s = setupThree();
     rejects(s, 'ADD_PLAYER', { name: '   ' });
-    rejects(s, 'ADD_PLAYER', { name: 'anna' }); // Duplikat
+    rejects(s, 'ADD_PLAYER', { name: 'anna' }); // duplicate
     rejects(s, 'ADD_PLAYER', { name: 'x'.repeat(31) });
-    rejects(s, 'ADD_PLAYER', { name: 'Dora', doubleOut: 'ja' });
+    rejects(s, 'ADD_PLAYER', { name: 'Dora', doubleOut: 'yes' });
   });
 
-  test('EDIT_PLAYER und REMOVE_PLAYER', () => {
+  test('EDIT_PLAYER and REMOVE_PLAYER', () => {
     let s = setupThree();
     const ben = idOf(s, 'Ben');
     s = run(s, ['EDIT_PLAYER', { playerId: ben, name: ' Benjamin ', doubleOut: true }]);
@@ -201,7 +201,7 @@ describe('commands — Setup', () => {
     rejects(s, 'REMOVE_PLAYER', { playerId: ben });
   });
 
-  test('START_TOURNAMENT: Round-Robin, phase running, Tabelle mit allen Spielern', () => {
+  test('START_TOURNAMENT: round robin, phase running, standings with all players', () => {
     rejects(run(createInitialState(), ['ADD_PLAYER', { name: 'Solo' }]), 'START_TOURNAMENT', {});
     const s = run(setupThree(), ['START_TOURNAMENT', {}]);
     assert.equal(s.phase, 'running');
@@ -211,7 +211,7 @@ describe('commands — Setup', () => {
     assert.ok(s.matches.every((m) => m.status === 'pending'));
   });
 
-  test('Setup-Commands sind nach dem Start gesperrt', () => {
+  test('setup commands are locked after the start', () => {
     const s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const anna = idOf(s, 'Anna');
     rejects(s, 'ADD_PLAYER', { name: 'Dora' });
@@ -222,7 +222,7 @@ describe('commands — Setup', () => {
   });
 });
 
-describe('commands — Spielbetrieb', () => {
+describe('commands — match play', () => {
   function startedMatch() {
     let s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const m = s.matches[0];
@@ -233,29 +233,29 @@ describe('commands — Spielbetrieb', () => {
     return { s, m };
   }
 
-  test('Spiel-Commands vor dem Turnierstart → Fehler', () => {
+  test('match commands before the tournament starts → error', () => {
     rejects(setupThree(), 'SET_ACTIVE_MATCH', { matchId: 'm1' });
     rejects(setupThree(), 'ENTER_VISIT', { matchId: 'm1', sum: 60 });
   });
 
-  test('SET_ACTIVE_MATCH setzt/löscht die aktive Partie', () => {
+  test('SET_ACTIVE_MATCH sets/clears the active match', () => {
     const { s, m } = startedMatch();
     assert.equal(s.activeMatchId, m.id);
     assert.equal(run(s, ['SET_ACTIVE_MATCH', { matchId: null }]).activeMatchId, null);
-    rejects(s, 'SET_ACTIVE_MATCH', { matchId: 'gibts-nicht' });
+    rejects(s, 'SET_ACTIVE_MATCH', { matchId: 'does-not-exist' });
   });
 
-  test('ENTER_VISIT, Finish-Abfrage, CONFIRM_CHECKOUT bis Match-Ende + Tabelle', () => {
+  test('ENTER_VISIT, finish prompt, CONFIRM_CHECKOUT until the match ends + standings', () => {
     let { s, m } = startedMatch();
     s = run(s, ['ENTER_VISIT', { matchId: m.id, sum: 170 }]);
-    assert.ok(s.matches[0].currentLeg.pendingFinish, 'Finish wartet auf Darts-Abfrage');
+    assert.ok(s.matches[0].currentLeg.pendingFinish, 'finish waits for the darts prompt');
     rejects(s, 'ENTER_VISIT', { matchId: m.id, sum: 60 });
     rejects(s, 'CONFIRM_CHECKOUT', { matchId: m.id, dartsUsed: 4 });
 
     s = run(
       s,
       ['CONFIRM_CHECKOUT', { matchId: m.id, dartsUsed: 3 }], // Leg 1 → A
-      ['ENTER_VISIT', { matchId: m.id, sum: 170 }], // Leg 2: B wirft an und checkt
+      ['ENTER_VISIT', { matchId: m.id, sum: 170 }], // leg 2: B throws first and checks out
       ['CONFIRM_CHECKOUT', { matchId: m.id, dartsUsed: 3 }],
     );
     const done = s.matches[0];
@@ -268,7 +268,7 @@ describe('commands — Spielbetrieb', () => {
     assert.equal(rowA.points, 1);
   });
 
-  test('UNDO öffnet ein beendetes Match wieder und korrigiert die Tabelle', () => {
+  test('UNDO reopens a finished match and corrects the standings', () => {
     let { s, m } = startedMatch();
     s = run(
       s,
@@ -283,7 +283,7 @@ describe('commands — Spielbetrieb', () => {
     assert.equal(s.standings.find((r) => r.playerId === m.playerAId).played, 0);
   });
 
-  /** Spielt eine Partie komplett: Jedes Leg checkt der Anwerfer mit 170 aus. */
+  /** Plays a whole match: in every leg the player throwing first checks out 170. */
   function playMatch(s, matchId) {
     s = run(s, ['SET_ACTIVE_MATCH', { matchId }], ['START_MATCH', { matchId }]);
     while (s.matches.find((m) => m.id === matchId).status !== 'finished') {
@@ -298,7 +298,7 @@ describe('commands — Spielbetrieb', () => {
     return s;
   }
 
-  test('phase finished, sobald die letzte Partie beendet ist', () => {
+  test('phase finished once the last match is over', () => {
     let s = run(setupThree(), ['START_TOURNAMENT', {}]);
     const [m1, m2, m3] = s.matches;
     s = playMatch(playMatch(s, m1.id), m2.id);
@@ -308,7 +308,7 @@ describe('commands — Spielbetrieb', () => {
     assert.equal(toClientState(s).phase, 'finished');
   });
 
-  test('UNDO nach Turnierende öffnet die letzte Partie wieder → phase running', () => {
+  test('UNDO after the tournament ends reopens the last match → phase running', () => {
     let s = finishedTournament();
     const last = s.matches[s.matches.length - 1];
     s = run(s, ['UNDO', { matchId: last.id }]);
@@ -316,7 +316,7 @@ describe('commands — Spielbetrieb', () => {
     assert.equal(s.matches.find((m) => m.id === last.id).status, 'live');
   });
 
-  test('nach Turnierende: Anzeige umschalten erlaubt, Setup weiter gesperrt', () => {
+  test('after the tournament ends: switching the displayed match is allowed, setup stays locked', () => {
     const s = finishedTournament();
     assert.equal(run(s, ['SET_ACTIVE_MATCH', { matchId: s.matches[0].id }]).activeMatchId, s.matches[0].id);
     rejects(s, 'ADD_PLAYER', { name: 'Dora' });
@@ -324,19 +324,19 @@ describe('commands — Spielbetrieb', () => {
     rejects(s, 'START_MATCH', { matchId: s.matches[0].id });
   });
 
-  test('load: beendetes Turnier bleibt finished; älterer Stand mit allen Partien fertig wird finished', () => {
+  test('load: a finished tournament stays finished; an older save with all matches done becomes finished', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
     const file = path.join(dir, 'state.json');
     const s = finishedTournament();
     saveState(file, s);
     assert.deepEqual(loadState(file), s);
 
-    saveState(file, { ...s, phase: 'running' }); // gespeichert vor Einführung von 'finished'
+    saveState(file, { ...s, phase: 'running' }); // saved before 'finished' existed
     assert.equal(loadState(file).phase, 'finished');
     fs.rmSync(dir, { recursive: true });
   });
 
-  test('ungültige Summe → Fehler, State unverändert', () => {
+  test('invalid total → error, state unchanged', () => {
     const { s, m } = startedMatch();
     const snapshot = structuredClone(s);
     rejects(s, 'ENTER_VISIT', { matchId: m.id, sum: 181 });
@@ -345,7 +345,7 @@ describe('commands — Spielbetrieb', () => {
     assert.deepEqual(s, snapshot);
   });
 
-  test('ungültige Nachrichten', () => {
+  test('invalid messages', () => {
     const s = createInitialState();
     assert.throws(() => applyCommand(s, null), EngineError);
     assert.throws(() => applyCommand(s, { type: 'HACK' }), EngineError);

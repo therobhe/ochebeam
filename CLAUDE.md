@@ -2,52 +2,52 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Selbstgehostete Darts-Turnier-App (X01, jeder gegen jeden) mit Live-Anzeigen auf TVs im Heimnetz. Code-Bezeichner englisch, Prosa/UI-Texte/Kommentare deutsch.
+Self-hosted darts tournament app (X01, round robin) with live displays on TVs on the home network. **Everything in the repo is English**: identifiers, comments, UI text, error messages, tests and docs.
 
-## Quelle der Wahrheit
-- `claude/Technische-Spezifikation.md` ist verbindlich; bei Konflikten gewinnt die Spec. Der Ordner `claude/` ist per `.gitignore` ausgeschlossen — Änderungen daran landen nie im Commit.
-- `README.md` beschreibt Betrieb und Bedienung (Turniertag, Konfiguration, Regeln) und das WebSocket-Protokoll.
-- `ui-templates/` enthält die ursprünglichen Layouts (`Steuerpult (control).html`, `Live-Score (livescore).html`, `Lounge (Kamera + Tabelle).html`); Binding-Map in Spec-Abschnitt 15.
+## Source of truth
+- `claude/Technische-Spezifikation.md` is binding; if anything conflicts, the spec wins. The `claude/` folder is excluded via `.gitignore` — changes to it never end up in a commit (it is private and stays in German; "spec N" references in the code point to its sections).
+- `README.md` describes operation and usage (tournament day, configuration, rules) and the WebSocket protocol.
+- `ui-templates/` holds the original layouts (`control.html`, `livescore.html`, `lounge.html`, `results.html`); binding map in spec section 15.
 
-## Regeln
-- Node.js ≥ 20. **Nur `express` + `ws`** als Laufzeit-Abhängigkeiten — keine weiteren Pakete, keine Cloud-/Bezahldienste. Tests mit eingebautem `node:test`.
-- `/control` ist die **einzige** Schreib-Oberfläche. Anzeigen (`/livescore`, `/lounge`, `/table`, `/results`) sind „dumm": Sie rendern nur den empfangenen STATE und senden nie etwas. Alles Berechnete (Averages, Checkouts, Tabelle) kommt vom Server.
-- **UNDO** und die **Finish-Dart-Abfrage** sind Pflicht.
-- Nach jeder abgeschlossenen Änderung mit grünem `npm test` committen.
+## Rules
+- Node.js ≥ 20. **Only `express` + `ws`** as runtime dependencies — no other packages, no cloud/paid services. Tests use the built-in `node:test`.
+- `/control` is the **only** page that writes. The displays (`/livescore`, `/lounge`, `/table`, `/results`) are "dumb": they only render the STATE they receive and never send anything. Everything calculated (averages, checkouts, standings) comes from the server.
+- **UNDO** and the **finish darts prompt** are mandatory.
+- Commit after every completed change with a green `npm test`.
 
-## Befehle
+## Commands
 ```bash
-npm start                                   # Server; Port aus config.json, überschreibbar: PORT=4000 STATE_FILE=/pfad/state.json npm start
-npm test                                    # alle Tests (node --test, Auto-Discovery von test/*.test.js)
-node --test test/x01.test.js                # eine Testdatei
-node --test --test-name-pattern="Bull"      # Tests nach Name filtern
-npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'   # einen Command an den laufenden Server schicken (--full = ganzer STATE)
-curl localhost:3000/api/state               # aktueller Client-STATE als JSON
+npm start                                   # server; port from config.json, override with: PORT=4000 STATE_FILE=/path/state.json npm start
+npm test                                    # all tests (node --test, auto-discovers test/*.test.js)
+node --test test/x01.test.js                # one test file
+node --test --test-name-pattern="Bull"      # filter tests by name
+npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'   # send one command to the running server (--full = whole STATE)
+curl localhost:3000/api/state               # current client STATE as JSON
 ```
-`node --test test/` (Verzeichnis als Argument) funktioniert ab Node 22 nicht — Dateien oder `--test-name-pattern` verwenden. Kein Build-Schritt, kein Linter.
+`node --test test/` (a directory as argument) does not work from Node 22 on — use files or `--test-name-pattern`. No build step, no linter.
 
-## Architektur
+## Architecture
 
-**Datenfluss:** `/control` sendet `{ type, payload }` über `ws://…/ws?role=control` → `server/index.js` → `commands.applyCommand(state, command)` → `state.json` (atomar: tmp + rename) → Broadcast `{ type: 'STATE', state: toClientState(state) }` an **alle** Clients. Fehler: `EngineError` → `{ type: 'ERROR' }` nur an den Absender; andere Exceptions werden geloggt und generisch gemeldet.
+**Data flow:** `/control` sends `{ type, payload }` over `ws://…/ws?role=control` → `server/index.js` → `commands.applyCommand(state, command)` → `state.json` (atomic: tmp + rename) → broadcast `{ type: 'STATE', state: toClientState(state) }` to **all** clients. Errors: `EngineError` → `{ type: 'ERROR' }` to the sender only; other exceptions are logged and reported generically.
 
-- **Schreibrecht:** nur Verbindungen mit `role=control` **und** von Loopback (`localhost`), außer `allowRemoteControl: true` in `config.json`. Über die LAN-IP geöffnetes `/control` wird abgewiesen. Schickt ein Browser einen `Origin`, muss er zum `Host` passen (ohne `allowRemoteControl` zusätzlich ein localhost-Name) — Schutz gegen fremde Websites und DNS-Rebinding (`isTrustedOrigin`).
-- **Atomare Commands:** `applyCommand` arbeitet auf `structuredClone(state)`; Handler mutieren den Draft, erst bei Erfolg wird er der neue State. `standings` werden nach **jedem** Command neu berechnet (abgeleitet, nie editiert).
-- **Engine (`server/engine/`) ist rein, ohne I/O.** Die Match-Funktionen in `tournament.js` (`startMatch`, `enterVisit`, `confirmCheckout`, `undo`) liefern eine neue Match-Kopie und werfen `EngineError`, bevor irgendetwas geändert wird.
-- **Finish-Ablauf:** Rest 0 setzt nur `currentLeg.pendingFinish`; erst `CONFIRM_CHECKOUT {dartsUsed}` schreibt Visit, Legs, Average fort und legt das nächste Leg an bzw. beendet das Match.
-- **UNDO nimmt immer genau einen Schritt zurück:** offenen Finish → letzte Aufnahme → (bei leerem Leg oder beendetem Match) den Finish des vorigen Legs inkl. Leg-Wechsel/Match-Ende. Dafür hält `match.legs` die abgeschlossenen Legs serverseitig.
+- **Write access:** only connections with `role=control` **and** from loopback (`localhost`), unless `allowRemoteControl: true` is set in `config.json`. `/control` opened via the LAN IP is rejected. If a browser sends an `Origin`, it must match the `Host` (without `allowRemoteControl`, it must also be a localhost name) — protection against foreign websites and DNS rebinding (`isTrustedOrigin`).
+- **Atomic commands:** `applyCommand` works on `structuredClone(state)`; handlers mutate the draft, and only on success does it become the new state. `standings` are recomputed after **every** command (derived, never edited).
+- **The engine (`server/engine/`) is pure, without I/O.** The match functions in `tournament.js` (`startMatch`, `enterVisit`, `confirmCheckout`, `undo`) return a new match copy and throw `EngineError` before anything is changed.
+- **Finish flow:** reaching 0 only sets `currentLeg.pendingFinish`; only `CONFIRM_CHECKOUT {dartsUsed}` records the visit, legs and average and creates the next leg or ends the match.
+- **UNDO always reverts exactly one step:** pending finish → last visit → (with an empty leg or a finished match) the finish of the previous leg including the leg change/match end. For this, `match.legs` keeps the completed legs on the server.
 
-**Erweiterungen gegenüber dem Datenmodell der Spec (Abschnitt 7):** `match.legs`, `currentLeg.pendingFinish`, `match.round` (Spielrunde aus `roundRobin`), `config.name` (Turniername, Default „Darts WM"), `standings[].average` (Turnier-Average über alle Würfe inkl. laufender Partie, `null` ohne Würfe), `phase: 'finished'` (alle Partien beendet).
-- **Phase ist abgeleitet:** `applyCommand` setzt nach jedem Command `phase = tournamentPhase(...)` (wie `standings`), damit UNDO des letzten Finish auf `'running'` zurückführt. Spiel-Commands prüfen `requireStarted` (running **oder** finished), Setup-Commands `requireSetup`. Frontends unterscheiden `phase === 'setup'` vs. gestartet, nicht `=== 'running'`.
-- `toClientState` (in `state.js`) ergänzt nur für den Broadcast: `match.averageA/B`, `currentLeg.checkoutA/B`, `currentLeg.pendingFinish.minDarts`; `match.legs` wird **nicht** mitgeschickt.
-- **Migration:** `normalize()` in `state.js` ergänzt beim Laden fehlende Felder älterer `state.json` (z. B. `round` aus der Paarungsreihenfolge, Default-Name) und berechnet `standings` neu. Neue persistierte Felder dort mit Fallback versehen, damit laufende Turniere ladbar bleiben.
+**Extensions of the spec's data model (section 7):** `match.legs`, `currentLeg.pendingFinish`, `match.round` (round from `roundRobin`), `config.name` (tournament name, default "Darts Championship"), `standings[].average` (tournament average over all throws including the match in progress, `null` without throws), `phase: 'finished'` (all matches over).
+- **The phase is derived:** after every command `applyCommand` sets `phase = tournamentPhase(...)` (like `standings`), so undoing the last finish leads back to `'running'`. Match commands check `requireStarted` (running **or** finished), setup commands `requireSetup`. Frontends distinguish `phase === 'setup'` vs. started, not `=== 'running'`.
+- `toClientState` (in `state.js`) adds only for the broadcast: `match.averageA/B`, `currentLeg.checkoutA/B`, `currentLeg.pendingFinish.minDarts`; `match.legs` is **not** sent.
+- **Migration:** `normalize()` in `state.js` fills in missing fields of older `state.json` files on load (e.g. `round` from the pairing order, default name) and recomputes `standings`. Give new persisted fields a fallback there so running tournaments stay loadable.
 
-**Frontends (`public/`):** Vanilla HTML/CSS/JS, **klassische ES2015-Skripte** (keine Module, kein `?.`/`??`, keine neuen APIs) — sie laufen auf älteren TV-Browsern. Gemeinsamer Code hängt an globalen Objekten:
-- `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` mit Auto-Reconnect; blendet `#offline` ein/aus. Watchdog: Der Server sendet alle 15 s `{ type: 'HEARTBEAT' }`; kommt 40 s (`STALE_MS`) nichts an, wird die Verbindung ersetzt (TVs halten nach Standby sonst einen toten Socket auf OPEN). Wer Server-Nachrichten selbst liest (z. B. `scripts/send.js`), muss `HEARTBEAT` ignorieren.
-- `shared/render.js` → `DartsRender`: alle Bindings/Formatierungen, die mehrere Seiten teilen (`sideView`, `places` mit geteilten Plätzen, `renderStandingsRows`, `renderMatchList` nach Runden, `renderCheckout` mit `dartLabel` — Engine-Notation bleibt `D25`, angezeigt wird „Bull"), plus `create180Detector` (erkennt neue 180er durch Vergleich mit dem vorigen STATE).
-- `shared/effects.js` → `DartsEffects.show180` und `showResults(visible)`: Bei `phase === 'finished'` legen `/livescore` und `/lounge` `/results` als Vollbild-iframe über die Seite (Markup/Rendering nur einmal, in `public/results/`; `resultsView` in `render.js`); `shared/styles.css` → Design-Variablen und gemeinsame Komponenten (`.standings`, `.matches`, `.max180`); Seiten setzen nur Größen.
-- Gemeinsame Tabellen/Listen erst in `render.js`/`styles.css` ändern, nicht pro Seite duplizieren.
-- **CSS-Kompatibilität:** kein `inset:` (wird von `test/compat.test.js` erzwungen — ältere TV-Browser ignorieren es), in neuem Code Abstände per `margin` statt Flex-`gap`.
-- TV-Seiten sind in Viewport-Einheiten gebaut (overscan-sicher). `/table` passt zusätzlich Schriftgröße und Spaltenzahl per Messung an, damit alles ohne Scrollen passt (`fitFont`/`fitMatches` in `table.js`) — nicht schätzen. `/results` ebenso: alle Höhen sind `calc(X*var(--rs))`, `fit()` in `results.js` verkleinert `--rs`.
-- `/control` hält nur Eingabe-UI-State; das `awaiting`-Muster leert Eingabefelder erst, wenn der nächste STATE kommt (bei ERROR bleibt die Eingabe stehen).
+**Frontends (`public/`):** vanilla HTML/CSS/JS, **classic ES2015 scripts** (no modules, no `?.`/`??`, no newer APIs) — they run on older TV browsers. Shared code hangs off global objects:
+- `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` with auto-reconnect; shows/hides `#offline`. Watchdog: the server sends `{ type: 'HEARTBEAT' }` every 15 s; if nothing arrives for 40 s (`STALE_MS`), the connection is replaced (TVs otherwise keep a dead socket OPEN after standby). Anything that reads server messages itself (e.g. `scripts/send.js`) must ignore `HEARTBEAT`.
+- `shared/render.js` → `DartsRender`: all bindings/formatting shared by several pages (`sideView`, `places` with shared places, `renderStandingsRows`, `renderMatchList` by round, `renderCheckout` with `dartLabel` — the engine notation stays `D25`, the display says "Bull"), plus `create180Detector` (detects new 180s by comparing with the previous STATE).
+- `shared/effects.js` → `DartsEffects.show180` and `showResults(visible)`: when `phase === 'finished'`, `/livescore` and `/lounge` lay `/results` over the page as a full-screen iframe (markup/rendering exist only once, in `public/results/`; `resultsView` in `render.js`); `shared/styles.css` → design variables and shared components (`.standings`, `.matches`, `.max180`); pages only set sizes.
+- Change shared tables/lists in `render.js`/`styles.css` first, don't duplicate them per page.
+- **CSS compatibility:** no `inset:` (enforced by `test/compat.test.js` — older TV browsers ignore it), and in new code spacing via `margin` instead of flex `gap`.
+- TV pages are built in viewport units (overscan-safe). `/table` also adjusts font size and column count by measurement so everything fits without scrolling (`fitFont`/`fitMatches` in `table.js`) — don't estimate. `/results` likewise: all heights are `calc(X*var(--rs))`, and `fit()` in `results.js` shrinks `--rs`.
+- `/control` only holds input UI state; the `awaiting` pattern clears input fields only when the next STATE arrives (on ERROR the input stays).
 
-**Tests:** `render.js` ist ein Browser-Skript und wird in den Tests per `node:vm`-Sandbox (`{ window: {} }`) geladen. `test/server.test.js` startet einen echten Server auf Port 0 mit temporärer `state.json` und spricht per `ws` mit ihm.
+**Tests:** `render.js` is a browser script and is loaded in the tests via a `node:vm` sandbox (`{ window: {} }`). `test/server.test.js` starts a real server on port 0 with a temporary `state.json` and talks to it via `ws`.

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Live-Score</title>
+<title>Darts Championship — Live Score</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
 <style>
-/* aus ui-templates/Live-Score (livescore).html */
+/* from ui-templates/livescore.html */
 html,body{height:100%}
 body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:2.6vh 3vw;color:var(--dim);font-size:1.9vh}
@@ -17,7 +17,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .board{flex:1;display:grid;grid-template-columns:1fr 1px 1fr}
 .divider{background:var(--line)}
 .side{display:flex;flex-direction:column;min-width:0}
-/* Namensleiste: trennt den Namen klar vom Score; am Wurf = gruen + roter Punkt */
+/* Name strip: clearly separates the name from the score; to throw = green + red dot */
 .namestrip{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 3vw;background:var(--head);font-family:"Anton",sans-serif;font-size:5vh;text-transform:uppercase;color:var(--chalk);white-space:nowrap;overflow:hidden}
 .side.active .namestrip{background:var(--green);color:#06130D}
 .turn{width:1.7vh;height:1.7vh;border-radius:50%;background:var(--red);flex:none}
@@ -25,25 +25,25 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .foot{padding:2vh 3vw 3vh;display:flex;flex-direction:column;gap:1.2vh}
 .meta{display:flex;gap:2.6vw;color:var(--dim);font-size:2.6vh;font-weight:500}
 .meta b{color:var(--chalk);font-weight:700}
-/* Checkout auf der Seite des Spielers; weg, wenn nicht auscheckbar */
+/* Checkout on the player's side; hidden when no checkout is possible */
 .co{font-family:"Anton",sans-serif;font-size:3.6vh;color:var(--red);display:flex;gap:1.4vw;min-height:3.6vh}
-/* rechte Seite spiegeln */
+/* mirror the right side */
 .side.right .namestrip{flex-direction:row-reverse}
 .side.right .foot{align-items:flex-end}
 .side.right .meta,.side.right .co{justify-content:flex-end}
 
-/* Ergänzung: ohne aktive Partie (Spec 9.2) */
+/* Addition: no active match (spec 9.2) */
 .wait{flex:1;display:flex;align-items:center;justify-content:center;font-family:"Anton",sans-serif;font-size:9vh;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .name{overflow:hidden;text-overflow:ellipsis}
-/* ausgeblendeter Checkout behaelt seine Hoehe, damit beide Scores auf gleicher Linie stehen */
+/* a hidden checkout keeps its height so both scores stay on the same line */
 .co[hidden]{display:flex !important;visibility:hidden}
 </style>
 </head>
 <body>
-<div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
-<div class="top"><span class="t" id="tournamentName">Darts WM</span><span id="info"></span></div><!-- bind: config.name -->
+<div class="offline" id="offline" hidden>No connection — reconnecting …</div>
+<div class="top"><span class="t" id="tournamentName">Darts Championship</span><span id="info"></span></div><!-- bind: config.name -->
 
-<div class="wait" id="wait">Warte auf Partie</div>
+<div class="wait" id="wait">Waiting for match</div>
 
 <div class="board" id="board" hidden>
 

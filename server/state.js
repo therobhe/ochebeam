@@ -1,6 +1,6 @@
 /**
- * TournamentState (Spec 7): Initialzustand, Persistenz (state.json) und die
- * an die Clients gesendete Sicht.
+ * TournamentState (spec 7): initial state, persistence (state.json) and the
+ * view sent to the clients.
  */
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -8,8 +8,8 @@ import { matchAverages, tournamentPhase } from './engine/tournament.js';
 import { compute as computeStandings } from './engine/standings.js';
 import { suggest } from './engine/checkout.js';
 
-/** name: Turniername, der auf allen Oberflächen erscheint (im Setup änderbar). */
-export const DEFAULT_CONFIG = Object.freeze({ name: 'Darts WM', startScore: 501, legsPerMatch: 10 });
+/** name: tournament name shown on every screen (editable during setup). */
+export const DEFAULT_CONFIG = Object.freeze({ name: 'Darts Championship', startScore: 501, legsPerMatch: 10 });
 
 export function createInitialState() {
   return {
@@ -22,7 +22,7 @@ export function createInitialState() {
   };
 }
 
-/** Kurze, eindeutige ID (8 Hex-Zeichen) mit Präfix, z. B. "p_1a2b3c4d". */
+/** Short unique ID (8 hex characters) with a prefix, e.g. "p_1a2b3c4d". */
 export function newId(prefix, existingIds = []) {
   const taken = new Set(existingIds);
   let id;
@@ -38,33 +38,33 @@ function normalize(raw) {
     ['setup', 'running', 'finished'].includes(raw.phase) &&
     Array.isArray(raw.players) &&
     Array.isArray(raw.matches);
-  if (!valid) throw new Error('state.json hat kein gültiges TournamentState-Format.');
+  if (!valid) throw new Error('state.json is not a valid TournamentState.');
 
   const initial = createInitialState();
   const state = {
     ...initial,
     ...raw,
     config: { ...initial.config, ...raw.config },
-    // Ältere Spielstände ohne `round`: aus der Reihenfolge ableiten — createMatches legt die
-    // Partien rundenweise an, mit floor(n/2) Partien pro Runde.
+    // Older saves without `round`: derive it from the order — createMatches creates the
+    // matches round by round, floor(n/2) matches per round.
     matches: raw.matches.map((m, i) => ({
       legs: [],
       ...m,
       round: m.round ?? Math.floor(i / Math.max(1, Math.floor(raw.players.length / 2))) + 1,
     })),
   };
-  // Tabelle ist abgeleitet (Spec 7) — beim Laden neu berechnen statt der gespeicherten Kopie zu
-  // vertrauen; so bekommen auch ältere Spielstände neue Felder wie `average`.
+  // Standings are derived (spec 7) — recompute them on load instead of trusting the saved
+  // copy; this way older saves also get new fields such as `average`.
   state.standings = computeStandings(state.players, state.matches);
-  // Ebenso die Phase — ältere Spielstände kennen 'finished' noch nicht.
+  // Same for the phase — older saves don't know 'finished' yet.
   state.phase = tournamentPhase(state.phase, state.matches);
   return state;
 }
 
 /**
- * Lädt den Snapshot zur Absturz-Wiederherstellung. Fehlt die Datei, gibt es
- * einen frischen State; ist sie defekt, wird sie beiseitegelegt
- * (state.json.corrupt-<timestamp>) statt überschrieben.
+ * Loads the snapshot for crash recovery. If the file is missing, returns a
+ * fresh state; if it is corrupt, it is moved aside
+ * (state.json.corrupt-<timestamp>) rather than overwritten.
  */
 export function loadState(file, log = console) {
   if (!fs.existsSync(file)) return createInitialState();
@@ -73,12 +73,12 @@ export function loadState(file, log = console) {
   } catch (err) {
     const backup = `${file}.corrupt-${Date.now()}`;
     fs.renameSync(file, backup);
-    log.warn(`[state] ${err.message} Datei gesichert als ${backup}, starte mit leerem State.`);
+    log.warn(`[state] ${err.message} File backed up as ${backup}, starting with an empty state.`);
     return createInitialState();
   }
 }
 
-/** Schreibt atomar (tmp + rename), damit ein Absturz nie eine halbe Datei hinterlässt. */
+/** Writes atomically (tmp + rename) so a crash never leaves a half-written file. */
 export function saveState(file, state) {
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
@@ -86,25 +86,26 @@ export function saveState(file, state) {
 }
 
 /**
- * Die an alle Clients gebroadcastete Sicht auf den State.
- *
- * - Abgeleitete Werte, damit die Anzeigen „dumm" bleiben und nichts rechnen:
- *   `match.averageA/averageB` (Spec 6.4, ungerundet) und
- *   `currentLeg.checkoutA/checkoutB` (= suggest(rest, doubleOut), Spec 6.5) und
- *   `currentLeg.pendingFinish.minDarts` (mit wie vielen Darts der Finish
- *   mindestens möglich war — /control sperrt kleinere Auswahlen).
- * - `match.legs` (Leg-Historie, nur serverseitig für UNDO) wird weggelassen,
- *   damit der Voll-Snapshot bei vielen gespielten Legs klein bleibt.
- */
-/**
- * Mindestanzahl Darts für einen Finish von `rest`. Bewusst ohne Out-Regel
- * gerechnet (untere Schranke, blockiert nie einen echten Finish). Ist der Rest
- * mit 3 Darts gar nicht erreichbar (unmögliche Summe), bleibt nur 3.
+ * Minimum number of darts for a finish from `rest`. Deliberately ignores the out
+ * rule (a lower bound that never blocks a real finish). If the remaining score
+ * cannot be reached with 3 darts at all (impossible total), only 3 is left.
  */
 function minFinishDarts(rest) {
   const combo = suggest(rest, false);
   return combo ? combo.length : 3;
 }
+
+/**
+ * The view of the state that is broadcast to all clients.
+ *
+ * - Derived values, so the displays stay "dumb" and never calculate anything:
+ *   `match.averageA/averageB` (spec 6.4, unrounded),
+ *   `currentLeg.checkoutA/checkoutB` (= suggest(rest, doubleOut), spec 6.5) and
+ *   `currentLeg.pendingFinish.minDarts` (the fewest darts the finish could have
+ *   taken — /control disables smaller choices).
+ * - `match.legs` (leg history, kept server-side only for UNDO) is left out so the
+ *   full snapshot stays small after many legs.
+ */
 
 export function toClientState(state) {
   const doubleOut = new Map(state.players.map((p) => [p.id, p.doubleOut]));

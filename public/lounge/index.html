@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Lounge</title>
+<title>Darts Championship — Lounge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/styles.css">
 <style>
-/* aus ui-templates/Lounge (Kamera + Tabelle).html */
+/* from ui-templates/lounge.html */
 html,body{height:100%}
 body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .stage{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 42%,#23201A 0%,#121109 62%,#0C0B08 100%)}
-/* Kameras: je ein .slot mit <img> (object-fit:cover) + Badge. Ein Signal -> Vollbild,
-   zwei Signale -> .stage.split: Board-Cam links, Player Cam rechts. Kein Signal -> .camhint */
-/* top/right/bottom/left statt `inset:0` — ältere TV-Browser kennen `inset` nicht */
+/* Cameras: one .slot each with <img> (object-fit:cover) + badge. One signal -> full screen,
+   two signals -> .stage.split: board cam left, player cam right. No signal -> .camhint */
+/* top/right/bottom/left instead of `inset:0` — older TV browsers don't know `inset` */
 .slot{position:absolute;top:0;bottom:0;left:0;width:100%;overflow:hidden}
-/* visibility statt hidden/display:none: das <img> soll im Hintergrund weiterladen */
+/* visibility instead of hidden/display:none: the <img> should keep loading in the background */
 .slot.off{visibility:hidden}
 .stage.split .slot-board{width:50%}
 .stage.split .slot-player{left:50%;width:50%;box-sizing:border-box;border-left:.4vh solid #0E0D0B}
@@ -27,7 +27,7 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
 .live i{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(226,59,78,.6);animation:pulse 2s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 1.6vh rgba(226,59,78,0)}100%{box-shadow:0 0 0 0 rgba(226,59,78,0)}}
 
-/* --- Scoreboard (solider Block, nach PDC-Referenz) --- */
+/* --- Scoreboard (solid block, modelled on TV darts broadcasts) --- */
 .scoreboard{position:absolute;right:3vw;bottom:3.5vh;min-width:44vw;background:var(--panel);border:1px solid var(--line);box-shadow:0 1.2vh 3.4vh rgba(0,0,0,.55)}
 .sb-head{display:flex;align-items:center;background:var(--head);color:var(--dim);font-weight:500;font-size:1.9vh;padding:1vh 1.6vw}
 .sb-head .bo{flex:1}
@@ -37,17 +37,17 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
 .sb-row+.sb-row{border-top:1px solid var(--line)}
 .nm{font-family:"Anton",sans-serif;font-size:4.2vh;text-transform:uppercase;padding:1.3vh 1.6vw;display:flex;align-items:center;gap:1vw}
 .sb-row.at .nm{background:var(--green);color:#06130D}
-.turn{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);display:inline-block;flex:none}/* nur Zeile am Wurf */
+.turn{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);display:inline-block;flex:none}/* only the row to throw */
 .lg{font-family:"Anton",sans-serif;font-size:4.2vh;display:flex;align-items:center;justify-content:center}
 .rs{font-family:"Anton",sans-serif;font-size:5vh;display:flex;align-items:center;justify-content:center;background:var(--head)}
-/* Checkout-Box haengt links aus dem Block heraus; weg, wenn der Spieler nicht auscheckbar ist */
+/* The checkout box sticks out to the left of the block; hidden when the player has no checkout */
 .co{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:flex;gap:.5vw;background:var(--red);color:#fff;font-family:"Anton",sans-serif;font-size:2vh;padding:.7vh 1vw;white-space:nowrap}
 .sb-foot{background:var(--head);color:var(--dim);font-size:1.7vh;font-weight:500;padding:.9vh 1.6vw;border-top:1px solid var(--line)}
 
-/* --- Bauchbinde: Tabelle --- */
+/* --- Lower third: standings --- */
 .ticker{height:9.5vh;background:var(--panel);border-top:3px solid var(--green);display:flex;align-items:center;overflow:hidden}
 .tag{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 2.2vw;background:var(--green);color:#06130D;font-family:"Anton",sans-serif;font-size:3.1vh;text-transform:uppercase;position:relative;z-index:1}
-/* Track enthaelt zwei identische Haelften (.grp) -> -50% ist nahtlos */
+/* The track holds two identical halves (.grp) -> -50% is seamless */
 .track{display:flex;flex:none;white-space:nowrap;animation:scroll 26s linear infinite}
 .grp{display:flex;flex:none;gap:4vw;padding:0 2vw}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -58,22 +58,22 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
 </style>
 </head>
 <body>
-<div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
+<div class="offline" id="offline" hidden>No connection — reconnecting …</div>
 
 <div class="stage" id="stage">
-  <div class="camhint">Kamerabild</div><!-- Fallback ohne Kamerasignal -->
+  <div class="camhint">Camera feed</div><!-- fallback without a camera signal -->
   <div class="slot slot-board off" id="slotBoard">
     <img class="cam" alt=""><!-- bind: config.json cameraStreamUrl -->
-    <div class="live"><i></i>Board-Cam</div>
+    <div class="live"><i></i>Board Cam</div>
   </div>
   <div class="slot slot-player off" id="slotPlayer">
     <img class="cam" alt=""><!-- bind: config.json playerCameraStreamUrl -->
     <div class="live"><i></i>Player Cam</div>
   </div>
 
-  <!-- Live-Score der aktiven Partie; ohne aktive Partie ausgeblendet -->
+  <!-- live score of the active match; hidden without an active match -->
   <div class="scoreboard" id="scoreboard" hidden>
-    <div class="sb-head"><span class="bo" id="legInfo"></span><span class="lgl">Legs</span><span class="scl">Rest</span></div>
+    <div class="sb-head"><span class="bo" id="legInfo"></span><span class="lgl">Legs</span><span class="scl">Left</span></div>
     <div class="sb-row" id="rowA"><!-- at ⇐ currentLeg.turn === playerAId -->
       <div class="nm"><span class="turn" hidden></span><span class="name"></span>
         <span class="co" hidden></span><!-- bind: currentLeg.checkoutA -->
@@ -88,13 +88,13 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
       <div class="lg"></div><!-- bind: legsWonB -->
       <div class="rs"></div><!-- bind: currentLeg.remainingB -->
     </div>
-    <div class="sb-foot" id="sbFoot">Darts WM</div><!-- bind: config.name -->
+    <div class="sb-foot" id="sbFoot">Darts Championship</div><!-- bind: config.name -->
   </div>
 </div>
 
-<!-- Bauchbinde: standings[] (Platz, Name, Punkte); legDiff wird bewusst nicht angezeigt (Spec 9.3) -->
+<!-- lower third: standings[] (place, name, points); legDiff is deliberately not shown (spec 9.3) -->
 <div class="ticker" id="ticker" hidden>
-  <div class="tag">Tabelle</div>
+  <div class="tag">Standings</div>
   <div class="track" id="track"></div>
 </div>
 

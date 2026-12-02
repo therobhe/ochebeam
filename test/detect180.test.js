@@ -5,12 +5,12 @@ import vm from 'node:vm';
 import { applyCommand } from '../server/commands.js';
 import { createInitialState, toClientState } from '../server/state.js';
 
-// public/shared/render.js ist ein Browser-Skript (hängt sich an window) — in einer Sandbox laden.
+// public/shared/render.js is a browser script (attaches itself to window) — load it in a sandbox.
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(new URL('../public/shared/render.js', import.meta.url), 'utf8'), sandbox);
 const { create180Detector } = sandbox.window.DartsRender;
 
-/** Kleiner Ablauf-Helfer: Commands ausführen, wie die Anzeigen den STATE sehen. */
+/** Small flow helper: run commands and return the STATE as the displays see it. */
 function tournament({ startScore = 501, doubleOut = false } = {}) {
   let state = createInitialState();
   const run = (type, payload = {}) => {
@@ -29,7 +29,7 @@ function tournament({ startScore = 501, doubleOut = false } = {}) {
 }
 
 describe('create180Detector', () => {
-  test('neue 180 → playerId des Werfers', () => {
+  test('new 180 → playerId of the thrower', () => {
     const t = tournament();
     const d = create180Detector();
     d.check(t.view);
@@ -37,7 +37,7 @@ describe('create180Detector', () => {
     assert.equal(d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })), t.playerB);
   });
 
-  test('andere Summen → null', () => {
+  test('other totals → null', () => {
     const t = tournament();
     const d = create180Detector();
     d.check(t.view);
@@ -46,36 +46,36 @@ describe('create180Detector', () => {
     }
   });
 
-  test('erster STATE (Seitenaufruf/Reconnect) feiert keine alte 180 nach', () => {
+  test('first STATE (page load/reconnect) does not celebrate an old 180', () => {
     const t = tournament();
     const afterMax = t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 });
     const d = create180Detector();
     assert.equal(d.check(afterMax), null);
 
-    d.reset(); // Reconnect
+    d.reset(); // reconnect
     assert.equal(d.check(afterMax), null);
   });
 
-  test('180 als Bust zählt nicht', () => {
+  test('180 as a bust does not count', () => {
     const t = tournament({ startScore: 170 });
     const d = create180Detector();
     d.check(t.view);
     assert.equal(d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })), null);
   });
 
-  test('180 als Finish (Single-Out, Rest 180) löst aus — einmal', () => {
+  test('180 as a finish (single-out, 180 left) triggers — once', () => {
     const t = tournament();
     const d = create180Detector();
     d.check(t.view);
     d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 141 })); // A: 360
     d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 0 }));
-    d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })); // A: 180 (feiert)
+    d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })); // A: 180 (celebrates)
     d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 0 }));
-    assert.equal(d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })), t.playerA); // Finish
+    assert.equal(d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })), t.playerA); // finish
     assert.equal(d.check(t.run('CONFIRM_CHECKOUT', { matchId: t.matchId, dartsUsed: 3 })), null);
   });
 
-  test('UNDO feiert nicht; erneut eingegebene 180 schon', () => {
+  test('UNDO does not celebrate; a re-entered 180 does', () => {
     const t = tournament();
     const d = create180Detector();
     d.check(t.view);
@@ -84,7 +84,7 @@ describe('create180Detector', () => {
     assert.equal(d.check(t.run('ENTER_VISIT', { matchId: t.matchId, sum: 180 })), t.playerA);
   });
 
-  test('180 in einer nicht aktiven Partie und Partiewechsel → null', () => {
+  test('180 in a match that is not active, and a match change → null', () => {
     const t = tournament();
     const d = create180Detector();
     d.check(t.view);

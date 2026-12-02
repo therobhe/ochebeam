@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Die Anzeigen laufen auf TV-Browsern, die teils deutlich älter sind als Desktop-Browser.
-// Diese Prüfung hält bekannte Stolpersteine aus public/ heraus.
+// The displays run on TV browsers, some of them much older than desktop browsers.
+// These checks keep known pitfalls out of public/.
 
 const PUBLIC = new URL('../public/', import.meta.url).pathname;
 
@@ -16,23 +16,23 @@ function files(dir, pattern) {
   });
 }
 
-test('kein CSS `inset:` — ältere TV-Browser ignorieren es (180-Overlay wurde zum Kasten oben links)', () => {
+test('no CSS `inset:` — older TV browsers ignore it (the 180 overlay became a box in the top left)', () => {
   const hits = [];
   for (const file of files(PUBLIC, /\.(css|html)$/)) {
     fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-      // Eigenschaft `inset:` (nicht das Schlüsselwort in `box-shadow: inset …`)
+      // the `inset:` property (not the keyword in `box-shadow: inset …`)
       if (/(^|[;{\s])inset\s*:/.test(line)) hits.push(`${path.relative(PUBLIC, file)}:${i + 1}`);
     });
   }
-  assert.deepEqual(hits, [], 'stattdessen top/right/bottom/left: 0 verwenden');
+  assert.deepEqual(hits, [], 'use top/right/bottom/left: 0 instead');
 });
 
-test('kein `fetch` in den Seiten-Skripten — fehlt in älteren TV-Browsern (z. B. Safari 10.0)', () => {
+test('no `fetch` in the page scripts — older TV browsers lack it (e.g. Safari 10.0)', () => {
   const hits = [];
   for (const file of files(PUBLIC, /\.js$/)) {
     fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       if (/\bfetch\s*\(/.test(line)) hits.push(`${path.relative(PUBLIC, file)}:${i + 1}`);
     });
   }
-  assert.deepEqual(hits, [], 'stattdessen XMLHttpRequest verwenden');
+  assert.deepEqual(hits, [], 'use XMLHttpRequest instead');
 });

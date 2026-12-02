@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// public/shared/ws-client.js ist ein Browser-Skript. Es läuft hier in einer Sandbox mit
-// Fake-WebSocket und Fake-Uhr, damit sich Standby/Funkloch nachstellen lassen.
+// public/shared/ws-client.js is a browser script. Here it runs in a sandbox with a
+// fake WebSocket and a fake clock so standby and signal loss can be simulated.
 const SOURCE = fs.readFileSync(new URL('../public/shared/ws-client.js', import.meta.url), 'utf8');
 
 function setup() {
@@ -60,7 +60,7 @@ function setup() {
     get socket() {
       return sockets[sockets.length - 1];
     },
-    /** Zeit vergehen lassen; fällige Timer laufen in zeitlicher Reihenfolge. */
+    /** Let time pass; due timers run in chronological order. */
     advance(ms) {
       const end = now + ms;
       for (;;) {
@@ -74,7 +74,7 @@ function setup() {
       }
       now = end;
     },
-    /** Standby: Die Uhr springt, aber keine Timer laufen in der Zeit. */
+    /** Standby: the clock jumps, but no timers run during that time. */
     sleep(ms) {
       now += ms;
     },
@@ -102,8 +102,8 @@ function connectWithLog(env) {
   return log;
 }
 
-describe('ws-client — hängende Verbindungen erkennen', () => {
-  test('ohne Nachricht länger als STALE_MS: alte Verbindung verwerfen, neu verbinden', () => {
+describe('ws-client — detecting hung connections', () => {
+  test('no message for longer than STALE_MS: drop the old connection, reconnect', () => {
     const env = setup();
     const log = connectWithLog(env);
     env.open();
@@ -112,13 +112,13 @@ describe('ws-client — hängende Verbindungen erkennen', () => {
 
     env.advance(env.DartsWS.STALE_MS + 6000);
 
-    assert.equal(env.sockets.length, 2, 'neuer Verbindungsversuch');
+    assert.equal(env.sockets.length, 2, 'new connection attempt');
     assert.equal(first.closed, true);
-    assert.equal(first.onclose, null, 'alter Socket löst keinen zweiten Reconnect aus');
+    assert.equal(first.onclose, null, 'old socket does not trigger a second reconnect');
     assert.deepEqual(log.statuses, ['open', 'closed']);
   });
 
-  test('HEARTBEAT hält die Verbindung am Leben und geht nicht an onState', () => {
+  test('HEARTBEAT keeps the connection alive and is not passed to onState', () => {
     const env = setup();
     const log = connectWithLog(env);
     env.open();
@@ -133,19 +133,19 @@ describe('ws-client — hängende Verbindungen erkennen', () => {
     assert.equal(log.states.length, 1);
   });
 
-  test('nach Standby (Uhr gesprungen) sofort neu verbinden, sobald die Seite sichtbar ist', () => {
+  test('after standby (clock jumped) reconnect as soon as the page is visible', () => {
     const env = setup();
     connectWithLog(env);
     env.open();
     env.message({ type: 'STATE', state: {} });
 
-    env.sleep(10 * 60 * 1000); // Socket steht weiter auf OPEN, kam aber nie ein FIN an
+    env.sleep(10 * 60 * 1000); // socket is still OPEN, but no FIN ever arrived
     env.wake();
 
     assert.equal(env.sockets.length, 2);
   });
 
-  test('sichtbar werden mit frischer Verbindung: nichts tun', () => {
+  test('becoming visible with a fresh connection: do nothing', () => {
     const env = setup();
     connectWithLog(env);
     env.open();
@@ -155,16 +155,16 @@ describe('ws-client — hängende Verbindungen erkennen', () => {
     assert.equal(env.sockets.length, 1);
   });
 
-  test('Verbindungsaufbau, der nie fertig wird, wird nach STALE_MS abgebrochen', () => {
+  test('a connection attempt that never completes is aborted after STALE_MS', () => {
     const env = setup();
     connectWithLog(env);
-    const hanging = env.socket; // bleibt CONNECTING
+    const hanging = env.socket; // stays CONNECTING
     env.advance(env.DartsWS.STALE_MS + 6000);
     assert.equal(hanging.closed, true);
     assert.equal(env.sockets.length, 2);
   });
 
-  test('normaler Abbruch (onclose) verbindet weiter mit Backoff', () => {
+  test('a normal disconnect (onclose) keeps reconnecting with backoff', () => {
     const env = setup();
     connectWithLog(env);
     env.open();

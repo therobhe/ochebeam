@@ -1,6 +1,6 @@
 /*
- * /livescore — read-only Live-Score der aktiven Partie (Spec 9.2).
- * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
+ * /livescore — read-only live score of the active match (spec 9.2).
+ * Renders nothing but the received STATE; never sends anything.
  */
 (function () {
   'use strict';
@@ -28,7 +28,7 @@
 
   function render(state) {
     R.setText(document.getElementById('tournamentName'), R.tournamentName(state));
-    R.setTitle(state, 'Live-Score');
+    R.setTitle(state, 'Live Score');
     window.DartsEffects.showResults(state.phase === 'finished');
 
     var thrower = detect180.check(state);
@@ -38,7 +38,7 @@
     var config = state.config;
 
     if (!match) {
-      R.setText(info, config.startScore + ', ' + config.legsPerMatch + ' Legs');
+      R.setText(info, config.startScore + ', ' + config.legsPerMatch + (config.legsPerMatch === 1 ? ' leg' : ' legs'));
       board.hidden = true;
       wait.hidden = false;
       return;
@@ -54,7 +54,7 @@
       el.root.classList.toggle('active', view.atThrow);
       el.turn.hidden = !view.atThrow;
       R.setText(el.name, view.name);
-      // Nach Match-Ende gibt es keinen Rest mehr — dann groß die gewonnenen Legs.
+      // After the match there is no remaining score — show the legs won in big type instead.
       R.setText(el.score, view.rest !== null ? view.rest : view.legs);
       R.setText(el.legs, view.legs);
       R.setText(el.avg, R.formatAverage(view.average));
@@ -66,7 +66,7 @@
     role: 'display',
     onState: render,
     onStatus: function (status) {
-      // Nach (Re-)Connect kein Nachfeiern alter 180er
+      // After a (re)connect, don't celebrate old 180s again
       if (status === 'open') detect180.reset();
     },
   });

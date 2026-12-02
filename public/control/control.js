@@ -1,7 +1,7 @@
 /*
- * /control — einzige Schreib-Oberfläche (Spec 9.1).
- * Rendert den STATE wie die Anzeigen und sendet Commands (Spec 8). Der eigene
- * UI-Zustand beschränkt sich auf Eingabefelder; alles andere kommt aus dem STATE.
+ * /control — the only page that can write (spec 9.1).
+ * Renders the STATE like the displays and sends commands (spec 8). Its own UI state
+ * is limited to input fields; everything else comes from the STATE.
  */
 (function () {
   'use strict';
@@ -9,11 +9,11 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var state = null;
-  var editingId = null;      // Spieler, der gerade umbenannt wird
-  var awaiting = null;       // 'visit' | 'add' — Eingabe leeren, sobald der STATE kommt
+  var editingId = null;      // player currently being renamed
+  var awaiting = null;       // 'visit' | 'add' | 'name' — clear the input once the STATE arrives
   var toastTimer = null;
 
-  // Mit 3 Darts (inkl. Fehlwürfen) erreichbare Summen — nur für die optionale Warnung (Spec 6.2)
+  // Totals reachable with 3 darts (misses included) — only for the optional warning (spec 6.2)
   var POSSIBLE_SUMS = (function () {
     var values = [0, 25, 50];
     for (var n = 1; n <= 20; n++) values.push(n, 2 * n, 3 * n);
@@ -33,14 +33,14 @@
     onStatus: function (status) {
       var conn = $('conn');
       conn.className = 'conn ' + (status === 'open' ? 'ok' : 'bad');
-      conn.textContent = status === 'open' ? '● verbunden' : '● getrennt — verbinde neu …';
+      conn.textContent = status === 'open' ? '● connected' : '● disconnected — reconnecting …';
     },
   });
 
   function send(type, payload) {
     if (!client.send(type, payload)) {
       awaiting = null;
-      toast('Keine Verbindung zum Server.');
+      toast('No connection to the server.');
       return false;
     }
     return true;
@@ -68,7 +68,7 @@
   }
 
   function onError(message) {
-    awaiting = null; // Eingabe stehen lassen, damit sie korrigiert werden kann
+    awaiting = null; // keep the input so it can be corrected
     if (state && state.phase !== 'setup' && !$('entryBox').hidden) {
       $('entryError').textContent = message;
       if (!$('sumInput').disabled) $('sumInput').select();
@@ -78,9 +78,9 @@
   }
 
   function render() {
-    var running = state.phase !== 'setup'; // auch 'finished': UNDO muss möglich bleiben
+    var running = state.phase !== 'setup'; // 'finished' too: UNDO must stay possible
     R.setText($('tournamentName'), R.tournamentName(state));
-    R.setTitle(state, 'Steuerpult');
+    R.setTitle(state, 'Control');
     $('setupView').hidden = running;
     $('runningView').hidden = !running;
     if (running) renderRunning();
@@ -103,18 +103,18 @@
     renderPlayerList();
 
     var n = state.players.length;
-    R.setText($('playerCount'), 'Spieler (' + n + ')');
+    R.setText($('playerCount'), 'Players (' + n + ')');
     $('noPlayers').hidden = n > 0;
     $('startTournament').disabled = n < 2;
     R.setText(
       $('startHint'),
-      n < 2 ? 'Mindestens 2 Spieler.' : (n * (n - 1)) / 2 + ' Partien, jeder gegen jeden.',
+      n < 2 ? 'At least 2 players.' : (n * (n - 1)) / 2 + ' matches, round robin.',
     );
   }
 
   function renderPlayerList() {
     var list = $('playerList');
-    // Getippten Entwurf über ein Re-Render hinweg behalten — nur für denselben Spieler
+    // Keep a typed draft across a re-render — only for the same player
     var draft = $('editName');
     var draftValue =
       draft && draft.closest('li').getAttribute('data-id') === editingId ? draft.value : null;
@@ -131,8 +131,8 @@
         input.maxLength = 30;
         input.value = draftValue !== null ? draftValue : player.name;
         li.appendChild(input);
-        li.appendChild(button('Speichern', 'btn ok small', 'save'));
-        li.appendChild(button('Abbrechen', 'btn undo small', 'cancel'));
+        li.appendChild(button('Save', 'btn ok small', 'save'));
+        li.appendChild(button('Cancel', 'btn undo small', 'cancel'));
       } else {
         var name = document.createElement('span');
         name.className = 'pn';
@@ -149,9 +149,9 @@
         label.appendChild(document.createTextNode(' Double-Out'));
         li.appendChild(label);
 
-        li.appendChild(button('Bearb.', 'btn undo small', 'edit'));
+        li.appendChild(button('Edit', 'btn undo small', 'edit'));
         var remove = button('✕', 'btn undo small', 'remove');
-        remove.setAttribute('aria-label', player.name + ' entfernen');
+        remove.setAttribute('aria-label', 'Remove ' + player.name);
         li.appendChild(remove);
       }
       list.appendChild(li);
@@ -175,7 +175,7 @@
     if (score) send('SETUP_TOURNAMENT', { startScore: Number(score) });
   });
 
-  // Turniername: speichern beim Verlassen des Felds oder mit Enter
+  // Tournament name: save when leaving the field or on Enter
   $('nameInput').addEventListener('change', function () {
     if (send('SETUP_TOURNAMENT', { name: this.value })) awaiting = 'name';
   });
@@ -186,7 +186,7 @@
   $('legsInput').addEventListener('change', function () {
     var legs = Number(this.value);
     if (!Number.isInteger(legs) || legs < 1) {
-      toast('Legs pro Match muss eine ganze Zahl größer 0 sein.');
+      toast('Legs per match must be a whole number greater than 0.');
       this.value = state.config.legsPerMatch;
       return;
     }
@@ -197,7 +197,7 @@
     event.preventDefault();
     var name = $('newName').value.trim();
     if (!name) {
-      toast('Bitte einen Namen eingeben.');
+      toast('Please enter a name.');
       return;
     }
     if (send('ADD_PLAYER', { name: name, doubleOut: $('newDoubleOut').checked })) awaiting = 'add';
@@ -247,9 +247,9 @@
   $('startTournament').addEventListener('click', function () {
     var n = state.players.length;
     var ok = window.confirm(
-      'Turnier starten?\n\n' + n + ' Spieler, ' + (n * (n - 1)) / 2 + ' Partien, ' +
-        state.config.startScore + ', ' + state.config.legsPerMatch + ' Legs pro Partie.\n' +
-        'Spieler und Einstellungen sind danach nicht mehr änderbar.',
+      'Start the tournament?\n\n' + n + ' players, ' + (n * (n - 1)) / 2 + ' matches, ' +
+        state.config.startScore + ', ' + state.config.legsPerMatch + ' legs per match.\n' +
+        'Players and settings cannot be changed afterwards.',
     );
     if (ok) send('START_TOURNAMENT', {});
   });
@@ -260,28 +260,28 @@
     var config = state.config;
     R.setText(
       $('phaseInfo'),
-      config.startScore + ', ' + config.legsPerMatch + ' Legs' +
-        (state.phase === 'finished' ? ' · Turnier beendet' : ''),
+      config.startScore + ', ' + config.legsPerMatch + (config.legsPerMatch === 1 ? ' leg' : ' legs') +
+        (state.phase === 'finished' ? ' · Tournament finished' : ''),
     );
     renderMatchList();
     renderMatch();
     renderStandings();
   }
 
-  /** Tabelle: Platz (geteilt bei Gleichstand), Spieler, Leg-Differenz, Punkte. */
+  /** Standings: place (shared on a tie), player, leg difference, points. */
   function renderStandings() {
     R.renderStandingsRows($('standingsBody'), state.standings);
   }
 
   function renderMatchList() {
-    R.renderMatchList($('matchList'), state, { focusable: true }); // anklickbar → SET_ACTIVE_MATCH
+    R.renderMatchList($('matchList'), state, { focusable: true }); // clickable → SET_ACTIVE_MATCH
 
     var finished = state.matches.filter(function (m) { return m.status === 'finished'; }).length;
     var doubleOut = state.players.filter(function (p) { return p.doubleOut; }).map(function (p) { return p.name; });
     R.setText(
       $('setupInfo'),
-      state.players.length + ' Spieler, Double-Out: ' + (doubleOut.join(', ') || '—') +
-        ' · ' + finished + '/' + state.matches.length + ' Partien fertig',
+      state.players.length + ' players, double-out: ' + (doubleOut.join(', ') || '—') +
+        ' · ' + finished + '/' + state.matches.length + ' matches done',
     );
   }
 
@@ -291,7 +291,7 @@
   }
 
   $('matchList').addEventListener('click', function (event) {
-    selectMatch(event.target.closest('li[data-id]')); // Partie, nicht der Runden-Kasten
+    selectMatch(event.target.closest('li[data-id]')); // the match, not the round box
   });
   $('matchList').addEventListener('keydown', function (event) {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -337,12 +337,12 @@
     var leg = match.currentLeg;
     var pending = leg ? leg.pendingFinish : null;
 
-    // pending → Anwurf wählen
+    // pending → choose who throws first
     $('startBox').hidden = status !== 'pending';
-    R.setText($('startA'), views.A.name + ' wirft an');
-    R.setText($('startB'), views.B.name + ' wirft an');
+    R.setText($('startA'), views.A.name + ' throws first');
+    R.setText($('startB'), views.B.name + ' throws first');
 
-    // live → Eingabe + Finish-Dialog
+    // live → input + finish prompt
     $('entryBox').hidden = status !== 'live';
     $('finishBox').hidden = !pending;
     $('sumInput').disabled = !!pending;
@@ -356,13 +356,13 @@
       $('entryError').textContent = '';
     }
 
-    // finished → Ergebnis
+    // finished → result
     $('doneBox').hidden = status !== 'finished';
     if (status === 'finished') {
       var a = match.legsWonA;
       var b = match.legsWonB;
-      var verdict = a === b ? 'Remis' : 'Sieg ' + (a > b ? views.A.name : views.B.name);
-      R.setText($('result'), 'Endstand ' + a + ':' + b + ' — ' + verdict);
+      var verdict = a === b ? 'Draw' : (a > b ? views.A.name : views.B.name) + ' wins';
+      R.setText($('result'), 'Final score ' + a + ':' + b + ' — ' + verdict);
     }
 
     if (status === 'live' && !pending && !isTyping()) $('sumInput').focus();
@@ -391,20 +391,20 @@
     event.preventDefault();
     var raw = $('sumInput').value.trim();
     var error = '';
-    if (raw === '') error = 'Bitte die 3-Dart-Summe eingeben.';
-    else if (!/^\d+$/.test(raw)) error = 'Die Aufnahme muss eine ganze Zahl sein.';
-    else if (Number(raw) > 180) error = 'Die Aufnahme muss zwischen 0 und 180 liegen.';
+    if (raw === '') error = 'Please enter the 3-dart total.';
+    else if (!/^\d+$/.test(raw)) error = 'The visit must be a whole number.';
+    else if (Number(raw) > 180) error = 'The visit must be between 0 and 180.';
     $('entryError').textContent = error;
     if (error) {
-      $('sumInput').select(); // Weitertippen ersetzt die ungültige Eingabe
-      return; // ungültig → nicht senden (Spec 9.1)
+      $('sumInput').select(); // typing on replaces the invalid input
+      return; // invalid → don't send (spec 9.1)
     }
 
     var sum = Number(raw);
     if (send('ENTER_VISIT', { matchId: activeMatchId(), sum: sum })) {
       awaiting = 'visit';
       if (!POSSIBLE_SUMS[sum]) {
-        toast('Hinweis: ' + sum + ' ist mit 3 Darts nicht möglich — trotzdem eingetragen. Ggf. Undo.', 'warn');
+        toast('Note: ' + sum + ' is not possible with 3 darts — entered anyway. Undo if needed.', 'warn');
       }
     }
   });
@@ -429,7 +429,7 @@
   document.addEventListener('keydown', function (event) {
     if (!state || state.phase === 'setup') return;
 
-    // Finish-Dialog: Tasten 1–3
+    // Finish prompt: keys 1–3
     if (!$('finishBox').hidden && /^[123]$/.test(event.key)) {
       var target = $('finishBox').querySelector('[data-darts="' + event.key + '"]');
       if (target && !target.disabled) {
@@ -439,7 +439,7 @@
       return;
     }
 
-    // ⌘Z / Strg+Z = Undo, solange im Eingabefeld nichts steht (sonst normales Text-Undo)
+    // ⌘Z / Ctrl+Z = undo while the input field is empty (otherwise normal text undo)
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
       var el = document.activeElement;
       var typing = el && el.tagName === 'INPUT' && el.value !== '';

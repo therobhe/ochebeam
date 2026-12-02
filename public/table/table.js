@@ -1,7 +1,7 @@
 /*
- * /table — read-only Standalone-Ansicht: Tabelle (Pos., Spieler, Legs = Leg-Differenz,
- * Punkte) und Übersicht aller Spiele wie im Steuerpult.
- * Rendert ausschließlich den empfangenen STATE; sendet nie etwas.
+ * /table — read-only standalone view: standings (pos., player, legs = leg difference,
+ * points) and an overview of all matches as on the control panel.
+ * Renders nothing but the received STATE; never sends anything.
  */
 (function () {
   'use strict';
@@ -21,15 +21,15 @@
   var MAX_TABLE_VH = 4.6;
   var MAX_MATCH_VH = 3;
   var MAX_MATCH_COLS = 4;
-  // Handy/Hochformat: feste Größen aus dem CSS, Seite scrollt (siehe @media in index.html)
+  // Phone/portrait: fixed sizes from the CSS, the page scrolls (see @media in index.html)
   var narrow = window.matchMedia('(max-width:700px),(orientation:portrait)');
 
   var lastState = null;
   var matchKey = null;
 
   /**
-   * Größte Schrift (in vh, höchstens max) setzen, bei der `content` in die Höhe
-   * von `area` passt — gemessen statt geschätzt. Liefert die gewählte Größe.
+   * Set the largest font size (in vh, at most max) at which `content` fits the height
+   * of `area` — measured, not estimated. Returns the chosen size.
    */
   function fitFont(area, content, target, prop, max) {
     var available = area.clientHeight;
@@ -60,9 +60,9 @@
   }
 
   /**
-   * Spaltenzahl (Runden fließen in --cols Spalten) und Schrift der Spiele-Übersicht
-   * wählen: die größte Schrift, bei der alles ohne Scrollen passt und kein Name
-   * abgeschnitten wird; bei Gleichstand weniger Spalten.
+   * Choose the column count (rounds flow into --cols columns) and font size of the
+   * match overview: the largest font at which everything fits without scrolling and
+   * no name is cut off; on a tie, fewer columns.
    */
   function fitMatches() {
     if (narrow.matches) {
@@ -84,17 +84,17 @@
   function render(state) {
     lastState = state;
     R.setText($('tournamentName'), R.tournamentName(state));
-    R.setTitle(state, 'Tabelle');
+    R.setTitle(state, 'Standings');
 
-    var running = state.phase !== 'setup'; // läuft oder beendet
+    var running = state.phase !== 'setup'; // running or finished
 
-    // Erst nach Turnierstart: vorher gibt es weder Paarungen noch Ergebnisse.
+    // Only after the tournament starts: before that there are no pairings or results.
     wait.hidden = running && state.standings.length > 0;
     wrap.hidden = !wait.hidden;
 
     if (running) {
       var finished = state.matches.filter(function (m) { return m.status === 'finished'; }).length;
-      R.setText(info, finished + ' / ' + state.matches.length + ' Partien gespielt');
+      R.setText(info, finished + ' / ' + state.matches.length + ' matches played');
     } else {
       R.setText(info, '');
     }
@@ -106,7 +106,7 @@
     R.renderStandingsRows(standingsBody, state.standings);
     fitTable();
 
-    // Spiele nur neu aufbauen, wenn sich dort etwas ändert (nicht bei jeder Aufnahme)
+    // Rebuild the matches only when something there changes (not on every visit)
     var key = JSON.stringify([
       state.activeMatchId,
       state.matches.map(function (m) { return [m.id, m.status, m.legsWonA, m.legsWonB]; }),
@@ -114,7 +114,7 @@
     ]);
     if (key !== matchKey) {
       matchKey = key;
-      R.renderMatchList(matchList, state, { dividers: true }); // Runden mit Überschrift + <hr>
+      R.renderMatchList(matchList, state, { dividers: true }); // rounds with heading + <hr>
       fitMatches();
     }
   }
@@ -126,7 +126,7 @@
   }
 
   window.addEventListener('resize', refit);
-  // Webfonts (Anton, Hanken Grotesk) laden asynchron und ändern die Maße → danach neu einpassen
+  // Web fonts (Anton, Hanken Grotesk) load asynchronously and change the measurements → refit afterwards
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
 
   window.DartsWS.connect({ role: 'display', onState: render });

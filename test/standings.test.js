@@ -12,23 +12,23 @@ function finished(id, playerAId, playerBId, legsWonA, legsWonB) {
   return { id, playerAId, playerBId, status: 'finished', legsWonA, legsWonB };
 }
 
-describe('standings.compute — Pflicht-Testfall (Spec 13)', () => {
+describe('standings.compute — required case (spec 13)', () => {
   const matches = [
-    finished('m1', 'a', 'b', 6, 4), // A Sieg
-    finished('m2', 'a', 'c', 5, 5), // Remis
-    finished('m3', 'b', 'c', 3, 7), // C Sieg
+    finished('m1', 'a', 'b', 6, 4), // A wins
+    finished('m2', 'a', 'c', 5, 5), // draw
+    finished('m3', 'b', 'c', 3, 7), // C wins
   ];
   const table = compute(players, matches);
   const row = (id) => table.find((r) => r.playerId === id);
 
-  test('Reihenfolge C, A, B', () => {
+  test('order C, A, B', () => {
     assert.deepEqual(
       table.map((r) => r.name),
       ['C', 'A', 'B'],
     );
   });
 
-  test('A: 1 Sieg, 1 Remis → 3 Punkte, legDiff +2', () => {
+  test('A: 1 win, 1 draw → 3 points, legDiff +2', () => {
     assert.deepEqual(row('a'), {
       playerId: 'a',
       name: 'A',
@@ -40,11 +40,11 @@ describe('standings.compute — Pflicht-Testfall (Spec 13)', () => {
       legsAgainst: 9,
       legDiff: 2,
       points: 3,
-      average: null, // Fixture ohne Würfe
+      average: null, // fixture without throws
     });
   });
 
-  test('C: 1 Sieg, 1 Remis → 3 Punkte, legDiff +4', () => {
+  test('C: 1 win, 1 draw → 3 points, legDiff +4', () => {
     const c = row('c');
     assert.equal(c.wins, 1);
     assert.equal(c.draws, 1);
@@ -52,7 +52,7 @@ describe('standings.compute — Pflicht-Testfall (Spec 13)', () => {
     assert.equal(c.legDiff, 4);
   });
 
-  test('B: 2 Niederlagen → 0 Punkte', () => {
+  test('B: 2 losses → 0 points', () => {
     const b = row('b');
     assert.equal(b.wins, 0);
     assert.equal(b.draws, 0);
@@ -62,8 +62,8 @@ describe('standings.compute — Pflicht-Testfall (Spec 13)', () => {
   });
 });
 
-describe('standings.compute — weitere Regeln', () => {
-  test('nur finished-Matches zählen', () => {
+describe('standings.compute — further rules', () => {
+  test('only finished matches count', () => {
     const table = compute(players, [
       finished('m1', 'a', 'b', 6, 4),
       { id: 'm2', playerAId: 'a', playerBId: 'c', status: 'live', legsWonA: 3, legsWonB: 0 },
@@ -74,18 +74,18 @@ describe('standings.compute — weitere Regeln', () => {
     assert.equal(table.find((r) => r.playerId === 'a').played, 1);
   });
 
-  test('Spieler ohne Spiele erscheinen mit Nullen; Gleichstand → Name aufsteigend', () => {
+  test('players without matches appear with zeros; tie → name ascending', () => {
     const table = compute(
       [
         { id: 'z', name: 'Zoe', doubleOut: false },
         { id: 'b', name: 'Ben', doubleOut: false },
-        { id: 'a', name: 'Änne', doubleOut: false },
+        { id: 'a', name: 'Åsa', doubleOut: false }, // accented initial sorts like its base letter
       ],
       [],
     );
     assert.deepEqual(
       table.map((r) => r.name),
-      ['Änne', 'Ben', 'Zoe'],
+      ['Åsa', 'Ben', 'Zoe'],
     );
     for (const r of table) {
       assert.equal(r.points, 0);
@@ -93,20 +93,20 @@ describe('standings.compute — weitere Regeln', () => {
     }
   });
 
-  test('Sieg 2 / Remis 1 / Niederlage 0', () => {
+  test('win 2 / draw 1 / loss 0', () => {
     const table = compute(players, [finished('m1', 'a', 'b', 2, 1), finished('m2', 'b', 'c', 2, 2)]);
     const pts = Object.fromEntries(table.map((r) => [r.playerId, r.points]));
     assert.deepEqual(pts, { a: 2, b: 1, c: 1 });
   });
 });
 
-describe('standings.compute — Turnier-Average', () => {
+describe('standings.compute — tournament average', () => {
   const m = (id, a, b, status, pA, dA, pB, dB) => ({
     id, playerAId: a, playerBId: b, status, legsWonA: 0, legsWonB: 0,
     pointsScoredA: pA, dartsThrownA: dA, pointsScoredB: pB, dartsThrownB: dB,
   });
 
-  test('über alle Partien eines Spielers, egal ob als Spieler A oder B', () => {
+  test('over all of a player\'s matches, whether as player A or B', () => {
     const table = compute(players, [
       m('m1', 'a', 'b', 'finished', 300, 9, 150, 9), // A: 300/9, B: 150/9
       m('m2', 'c', 'a', 'finished', 60, 3, 200, 6), //  A: 200/6, C: 60/3
@@ -117,7 +117,7 @@ describe('standings.compute — Turnier-Average', () => {
     assert.equal(avg.c, 60);
   });
 
-  test('zählt die laufende Partie mit, Punkte/Legs aber nicht', () => {
+  test('includes the match in progress, but not its points/legs', () => {
     const table = compute(players, [m('m1', 'a', 'b', 'live', 180, 3, 0, 3)]);
     const a = table.find((r) => r.playerId === 'a');
     assert.equal(a.average, 180);
@@ -125,17 +125,17 @@ describe('standings.compute — Turnier-Average', () => {
     assert.equal(a.points, 0);
   });
 
-  test('ohne geworfene Darts → null; Sortierung bleibt Punkte → legDiff → Name', () => {
+  test('no darts thrown → null; sort order stays points → legDiff → name', () => {
     const table = compute(players, [
       m('m1', 'a', 'b', 'finished', 100, 30, 501, 9),
       { ...m('m2', 'a', 'c', 'pending', 0, 0, 0, 0) },
     ]);
     assert.equal(table.find((r) => r.playerId === 'c').average, null);
-    // B hat den viel höheren Average, aber Gleichstand bei Punkten/legDiff → Name entscheidet
+    // B has the much higher average, but points/legDiff are tied → the name decides
     assert.deepEqual(table.map((r) => r.name), ['A', 'B', 'C']);
   });
 
-  test('keine internen Hilfsfelder in der Zeile', () => {
+  test('no internal helper fields in the row', () => {
     const row = compute(players, [m('m1', 'a', 'b', 'live', 60, 3, 0, 3)])[0];
     assert.deepEqual(Object.keys(row).filter((k) => k.startsWith('_')), []);
   });

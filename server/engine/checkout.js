@@ -1,11 +1,11 @@
 /**
- * Checkout-Vorschläge (Spec 5 + 6.5).
+ * Checkout suggestions (spec 5 + 6.5).
  *
  * suggest(rest, doubleOut) → string[] | null
- *   - fewest darts gewinnt (1, dann 2, dann 3 Darts)
- *   - Tie-Break: höchster erster Dart-Wert, dann höchster zweiter Wert
- *   - letzter, rein kosmetischer Tie-Break bei gleichem Wert: Single vor Double vor
- *     Treble (größeres Zielfeld), z. B. 3 Single-Out → "S3" statt "T1"
+ *   - fewest darts wins (1, then 2, then 3 darts)
+ *   - tie-break: highest first dart value, then highest second value
+ *   - final, purely cosmetic tie-break for equal values: single before double before
+ *     treble (bigger target), e.g. 3 with single-out → "S3" rather than "T1"
  */
 
 const TYPE_RANK = { S: 0, D: 1, T: 2 };
@@ -21,7 +21,7 @@ function segment(type, number) {
   });
 }
 
-/** Alle 62 Felder, sortiert nach Wert absteigend, bei gleichem Wert S < D < T. */
+/** All 62 segments, sorted by value descending; for equal values S < D < T. */
 export const SEGMENTS = Object.freeze(
   (() => {
     const list = [];
@@ -33,7 +33,7 @@ export const SEGMENTS = Object.freeze(
   })(),
 );
 
-/** Wert → bestes Feld (gemäß Sortierung) für den letzten Dart. */
+/** Value → best segment (by the sort order) for the last dart. */
 function finisherMap(doubleOut) {
   const map = new Map();
   for (const seg of SEGMENTS) {
@@ -58,13 +58,13 @@ export function suggest(rest, doubleOut) {
   const one = finishers.get(rest);
   if (one) return [one.notation];
 
-  // 2 Darts: erster Dart so hoch wie möglich (SEGMENTS ist absteigend sortiert)
+  // 2 darts: first dart as high as possible (SEGMENTS is sorted descending)
   for (const d1 of SEGMENTS) {
     const last = finishers.get(rest - d1.value);
     if (last) return [d1.notation, last.notation];
   }
 
-  // 3 Darts: erster, dann zweiter Dart so hoch wie möglich
+  // 3 darts: first, then second dart as high as possible
   for (const d1 of SEGMENTS) {
     const afterFirst = rest - d1.value;
     if (afterFirst < 2) continue;

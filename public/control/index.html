@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts WM — Steuerpult</title>
+<title>Darts Championship — Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,19 +12,19 @@
 </head>
 <body>
 <header>
-  <h1><span id="tournamentName">Darts WM</span> — Steuerpult</h1><!-- bind: config.name -->
-  <span class="phase"><span id="phaseInfo">Verbinde …</span><span class="conn bad" id="conn">● getrennt</span></span>
+  <h1><span id="tournamentName">Darts Championship</span> — Control</h1><!-- bind: config.name -->
+  <span class="phase"><span id="phaseInfo">Connecting …</span><span class="conn bad" id="conn">● disconnected</span></span>
 </header>
 
-<!-- ============================ SETUP (Spec 9.1) ============================ -->
+<!-- ============================ SETUP (spec 9.1) ============================ -->
 <section class="card" id="setupView" hidden>
   <div class="field">
-    <div class="ptitle">Turniername</div>
-    <input class="text wide" id="nameInput" maxlength="40" placeholder="Darts WM" autocomplete="off" aria-label="Turniername">
-    <div class="hint">Erscheint auf allen Anzeigen. Leer lassen für „Darts WM".</div>
+    <div class="ptitle">Tournament name</div>
+    <input class="text wide" id="nameInput" maxlength="40" placeholder="Darts Championship" autocomplete="off" aria-label="Tournament name">
+    <div class="hint">Shown on every display. Leave empty for "Darts Championship".</div>
   </div>
   <div class="field">
-    <div class="ptitle">Startscore</div>
+    <div class="ptitle">Start score</div>
     <div class="seg" id="scoreButtons">
       <button type="button" data-score="501">501</button>
       <button type="button" data-score="301">301</button>
@@ -32,27 +32,27 @@
     </div>
   </div>
   <div class="field">
-    <div class="ptitle">Legs pro Match</div>
+    <div class="ptitle">Legs per match</div>
     <div class="row">
-      <input class="text num" id="legsInput" type="number" min="1" step="1" inputmode="numeric" aria-label="Legs pro Match">
-      <span class="hint">Alle Legs werden ausgespielt; bei gerader Zahl ist ein Remis möglich.</span>
+      <input class="text num" id="legsInput" type="number" min="1" step="1" inputmode="numeric" aria-label="Legs per match">
+      <span class="hint">All legs are played; with an even number a draw is possible.</span>
     </div>
   </div>
   <div class="field">
-    <div class="ptitle">Neuer Spieler</div>
+    <div class="ptitle">New player</div>
     <form class="row" id="addForm" autocomplete="off">
-      <input class="text grow" id="newName" maxlength="30" placeholder="Name" aria-label="Name des neuen Spielers">
+      <input class="text grow" id="newName" maxlength="30" placeholder="Name" aria-label="Name of the new player">
       <label class="check"><input type="checkbox" id="newDoubleOut"> Double-Out</label>
-      <button class="btn ok" type="submit">Hinzufügen</button>
+      <button class="btn ok" type="submit">Add</button>
     </form>
   </div>
   <div class="field">
-    <div class="ptitle" id="playerCount">Spieler</div>
+    <div class="ptitle" id="playerCount">Players</div>
     <ul class="plist" id="playerList"></ul>
-    <div class="empty" id="noPlayers">Noch keine Spieler.</div>
+    <div class="empty" id="noPlayers">No players yet.</div>
   </div>
   <div class="row">
-    <button class="btn ok big" type="button" id="startTournament">Turnier starten</button>
+    <button class="btn ok big" type="button" id="startTournament">Start tournament</button>
     <span class="hint" id="startHint"></span>
   </div>
 </section>
@@ -60,14 +60,14 @@
 <!-- =========================== RUNNING (Template) =========================== -->
 <div class="wrap" id="runningView" hidden>
   <section>
-    <div class="ptitle">Partien</div>
-    <ul class="matches" id="matchList"></ul><!-- bind: matches[] mit status; Klick = SET_ACTIVE_MATCH -->
+    <div class="ptitle">Matches</div>
+    <ul class="matches" id="matchList"></ul><!-- bind: matches[] with status; click = SET_ACTIVE_MATCH -->
     <div class="setup" id="setupInfo"></div>
   </section>
 
   <div class="main">
   <section class="match">
-    <div class="empty" id="noMatch">Links eine Partie wählen — sie wird dann auf den Anzeigen gezeigt.</div>
+    <div class="empty" id="noMatch">Pick a match on the left — it will then be shown on the displays.</div>
 
     <div id="matchView" hidden>
       <div class="players">
@@ -89,27 +89,27 @@
         </div>
       </div>
 
-      <!-- status 'pending': Anwurf Leg 1 wählen → START_MATCH -->
+      <!-- status 'pending': choose who throws first in leg 1 → START_MATCH -->
       <div class="start" id="startBox" hidden>
-        <span class="lbl">Anwurf Leg 1:</span>
+        <span class="lbl">Throws first in leg 1:</span>
         <button class="btn ok" type="button" id="startA"></button>
         <button class="btn undo" type="button" id="startB"></button>
       </div>
 
-      <!-- status 'live': Aufnahme → ENTER_VISIT, UNDO jederzeit -->
+      <!-- status 'live': visit → ENTER_VISIT, UNDO at any time -->
       <div id="entryBox" hidden>
         <form class="entry" id="entryForm" autocomplete="off">
-          <input id="sumInput" inputmode="numeric" placeholder="0–180" aria-label="3-Dart-Summe eingeben">
+          <input id="sumInput" inputmode="numeric" placeholder="0–180" aria-label="Enter 3-dart total">
           <button class="btn ok" type="submit" id="okBtn">OK</button>
           <button class="btn undo" type="button" id="undoBtn">Undo</button>
         </form>
         <div class="err" id="entryError"></div>
-        <div class="keys">Enter = OK · ⌘Z / Strg+Z (bei leerem Feld) = Undo · im Finish-Dialog Tasten 1–3</div>
+        <div class="keys">Enter = OK · ⌘Z / Ctrl+Z (with an empty field) = Undo · keys 1–3 in the finish prompt</div>
       </div>
 
-      <!-- Erscheint, sobald eine Aufnahme auf 0 fuehrt -> sendet CONFIRM_CHECKOUT {dartsUsed} -->
+      <!-- Appears as soon as a visit reaches 0 -> sends CONFIRM_CHECKOUT {dartsUsed} -->
       <div class="finish" id="finishBox" hidden>
-        <span class="h" id="finishTitle">Finish!</span><span class="lbl">Wie viele Darts?</span>
+        <span class="h" id="finishTitle">Finish!</span><span class="lbl">How many darts?</span>
         <span class="n">
           <button type="button" data-darts="1">1</button>
           <button type="button" data-darts="2">2</button>
@@ -117,27 +117,27 @@
         </span>
       </div>
 
-      <!-- status 'finished': Ergebnis, UNDO öffnet die Partie wieder -->
+      <!-- status 'finished': result, UNDO reopens the match -->
       <div class="done" id="doneBox" hidden>
         <span class="res" id="result"></span>
-        <button class="btn undo" type="button" id="undoDoneBtn">Undo (letzten Finish zurücknehmen)</button>
+        <button class="btn undo" type="button" id="undoDoneBtn">Undo (revert last finish)</button>
       </div>
     </div>
   </section>
 
-  <!-- Tabelle: standings (Spec 6.6) — Platz, Spieler, Leg-Differenz, Punkte -->
+  <!-- Standings (spec 6.6) — place, player, leg difference, points -->
   <section class="match table-card" aria-labelledby="standingsTitle">
-    <div class="ptitle" id="standingsTitle">Tabelle</div>
+    <div class="ptitle" id="standingsTitle">Standings</div>
     <div class="tbl">
       <table class="standings">
         <thead>
           <tr>
             <th scope="col" class="pos">Pos.</th>
-            <th scope="col">Spieler</th>
-            <th scope="col" class="num" title="Bereits beendete Partien">Spiele</th>
-            <th scope="col" class="num" title="Turnier-Average (3 Darts) über alle bisherigen Aufnahmen">AVG</th>
-            <th scope="col" class="num" title="Leg-Differenz über alle Partien">Legs</th>
-            <th scope="col" class="num">Punkte</th>
+            <th scope="col">Player</th>
+            <th scope="col" class="num" title="Matches already finished">Played</th>
+            <th scope="col" class="num" title="Tournament average (3 darts) over all visits so far">AVG</th>
+            <th scope="col" class="num" title="Leg difference over all matches">Legs</th>
+            <th scope="col" class="num">Pts</th>
           </tr>
         </thead>
         <tbody id="standingsBody"></tbody>
