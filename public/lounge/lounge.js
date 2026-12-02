@@ -77,13 +77,21 @@
     }
   }
 
-  fetch('/api/config')
-    .then(function (res) { return res.json(); })
-    .then(function (config) {
-      startCamera('slotBoard', config.cameraStreamUrl);
-      startCamera('slotPlayer', config.playerCameraStreamUrl);
-    })
-    .catch(function () { /* ohne Kamera: nur Score + Tabelle */ });
+  // XMLHttpRequest statt fetch: fetch fehlt in älteren TV-Browsern, und ein
+  // ReferenceError hier würde die ganze Seite (Scoreboard, Tabelle) lahmlegen.
+  var configRequest = new XMLHttpRequest();
+  configRequest.onload = function () {
+    var config;
+    try {
+      config = JSON.parse(configRequest.responseText);
+    } catch (err) {
+      return; // ohne Kamera: nur Score + Tabelle
+    }
+    startCamera('slotBoard', config.cameraStreamUrl);
+    startCamera('slotPlayer', config.playerCameraStreamUrl);
+  };
+  configRequest.open('GET', '/api/config');
+  configRequest.send();
 
   // ------------------------------------------------------------ Scoreboard
   var scoreboard = document.getElementById('scoreboard');
