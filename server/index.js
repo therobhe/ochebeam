@@ -36,6 +36,30 @@ function isLoopback(address) {
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
 }
 
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Stammt die WebSocket-Verbindung von einer Seite dieses Servers?
+ * Browser schicken beim Verbindungsaufbau immer einen Origin-Header; ohne ihn
+ * (Node-Skript wie scripts/send.js) gibt es nichts zu prüfen. Sonst muss der
+ * Origin zum Host passen — andernfalls könnte jede im Browser auf dem Mac
+ * geöffnete Website über localhost Befehle schicken. Ohne allowRemoteControl
+ * zusätzlich nur unter localhost-Namen: Bei DNS-Rebinding (fremde Domain zeigt
+ * auf 127.0.0.1) passen Origin und Host sonst ebenfalls zusammen.
+ */
+function isTrustedOrigin(req, allowRemoteControl) {
+  const { origin, host } = req.headers;
+  if (origin === undefined) return true;
+  let url;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false; // z. B. "null" aus file:// oder Sandbox-iframes
+  }
+  if (url.host !== String(host).toLowerCase()) return false;
+  return allowRemoteControl || LOOPBACK_HOSTNAMES.has(url.hostname);
+}
+
 /**
  * @param {object} options
  * @param {object} options.config     Inhalt von config.json
@@ -106,8 +130,12 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
 
   wss.on('connection', (ws, req) => {
     const role = new URL(req.url, 'http://localhost').searchParams.get('role');
-    ws.canWrite =
-      role === 'control' && (config.allowRemoteControl || isLoopback(req.socket.remoteAddress));
+    const fromAllowedHost = config.allowRemoteControl || isLoopback(req.socket.remoteAddress);
+    const trusted = isTrustedOrigin(req, config.allowRemoteControl);
+    ws.canWrite = role === 'control' && fromAllowedHost && trusted;
+    if (role === 'control' && fromAllowedHost && !trusted) {
+      log.warn(`[ws] Steuer-Verbindung von fremder Seite abgewiesen (Origin: ${req.headers.origin})`);
+    }
     ws.isAlive = true;
     ws.on('pong', () => {
       ws.isAlive = true;

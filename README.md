@@ -165,6 +165,7 @@ Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=disp
 
 - **Server → Client:** `{ "type": "STATE", "state": … }`, der volle Spielstand, beim Verbinden und nach jeder Änderung. Ein abgelehnter Befehl geht nur an den Absender zurück: `{ "type": "ERROR", "message": "…" }`.
 - **Client → Server** (nur `/control`): `{ "type": …, "payload": … }`
+- **Schreibrecht:** nur `role=control` vom Server-Rechner selbst (oder mit `allowRemoteControl: true` von überall). Kommt die Verbindung aus einem Browser, muss die Seite vom Server stammen; eine andere Website im selben Browser kann also keine Befehle schicken.
 
 | Befehl | Payload | Phase |
 |---|---|---|

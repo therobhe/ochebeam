@@ -30,7 +30,7 @@ curl localhost:3000/api/state               # aktueller Client-STATE als JSON
 
 **Datenfluss:** `/control` sendet `{ type, payload }` über `ws://…/ws?role=control` → `server/index.js` → `commands.applyCommand(state, command)` → `state.json` (atomar: tmp + rename) → Broadcast `{ type: 'STATE', state: toClientState(state) }` an **alle** Clients. Fehler: `EngineError` → `{ type: 'ERROR' }` nur an den Absender; andere Exceptions werden geloggt und generisch gemeldet.
 
-- **Schreibrecht:** nur Verbindungen mit `role=control` **und** von Loopback (`localhost`), außer `allowRemoteControl: true` in `config.json`. Über die LAN-IP geöffnetes `/control` wird abgewiesen.
+- **Schreibrecht:** nur Verbindungen mit `role=control` **und** von Loopback (`localhost`), außer `allowRemoteControl: true` in `config.json`. Über die LAN-IP geöffnetes `/control` wird abgewiesen. Schickt ein Browser einen `Origin`, muss er zum `Host` passen (ohne `allowRemoteControl` zusätzlich ein localhost-Name) — Schutz gegen fremde Websites und DNS-Rebinding (`isTrustedOrigin`).
 - **Atomare Commands:** `applyCommand` arbeitet auf `structuredClone(state)`; Handler mutieren den Draft, erst bei Erfolg wird er der neue State. `standings` werden nach **jedem** Command neu berechnet (abgeleitet, nie editiert).
 - **Engine (`server/engine/`) ist rein, ohne I/O.** Die Match-Funktionen in `tournament.js` (`startMatch`, `enterVisit`, `confirmCheckout`, `undo`) liefern eine neue Match-Kopie und werfen `EngineError`, bevor irgendetwas geändert wird.
 - **Finish-Ablauf:** Rest 0 setzt nur `currentLeg.pendingFinish`; erst `CONFIRM_CHECKOUT {dartsUsed}` schreibt Visit, Legs, Average fort und legt das nächste Leg an bzw. beendet das Match.

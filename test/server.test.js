@@ -9,9 +9,9 @@ import { createServer } from '../server/index.js';
 const silent = { log() {}, warn() {}, error() {} };
 
 /** WS-Client mit Nachrichten-Warteschlange. */
-function connect(port, role) {
+function connect(port, role, options) {
   const url = `ws://127.0.0.1:${port}/ws${role ? `?role=${role}` : ''}`;
-  const ws = new WebSocket(url);
+  const ws = new WebSocket(url, options);
   const queue = [];
   const waiters = [];
   ws.on('message', (data) => {
@@ -110,6 +110,52 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     assert.equal(reply.type, 'ERROR');
     assert.equal(srv.getState().players.some((p) => p.name === 'Eve'), false);
     display.close();
+  });
+
+  test('/control aus fremder Website (anderer Origin) darf nicht schreiben', async () => {
+    const control = await connect(port, 'control', { origin: 'https://evil.example' });
+    await control.next();
+    const reply = await control.command('ADD_PLAYER', { name: 'Mallory' });
+    assert.equal(reply.type, 'ERROR');
+    assert.equal(srv.getState().players.some((p) => p.name === 'Mallory'), false);
+    control.close();
+  });
+
+  test('DNS-Rebinding: fremde Domain mit passendem Host-Header darf nicht schreiben', async () => {
+    const host = `evil.example:${port}`;
+    const control = await connect(port, 'control', { origin: `http://${host}`, headers: { host } });
+    await control.next();
+    const reply = await control.command('SETUP_TOURNAMENT', {}); // wäre gültig, darf aber nicht durch
+    assert.equal(reply.type, 'ERROR');
+    control.close();
+  });
+
+  test('/control über localhost (gleicher Origin) darf schreiben', async () => {
+    for (const origin of [`http://127.0.0.1:${port}`, `http://localhost:${port}`]) {
+      const host = new URL(origin).host;
+      const control = await connect(port, 'control', { origin, headers: { host } });
+      await control.next();
+      const reply = await control.command('SETUP_TOURNAMENT', {});
+      assert.equal(reply.type, 'STATE', origin);
+      control.close();
+    }
+  });
+
+  test('allowRemoteControl: LAN-Adresse mit gleichem Origin ja, fremde Website nein', async () => {
+    const remote = createServer({ config: { allowRemoteControl: true }, stateFile: path.join(dir, 'remote.json'), log: silent });
+    const { port: remotePort } = await remote.listen(0, '127.0.0.1');
+    const host = `192.168.1.20:${remotePort}`;
+    try {
+      const lan = await connect(remotePort, 'control', { origin: `http://${host}`, headers: { host } });
+      await lan.next();
+      assert.equal((await lan.command('ADD_PLAYER', { name: 'Tablet' })).type, 'STATE');
+
+      const evil = await connect(remotePort, 'control', { origin: 'https://evil.example', headers: { host } });
+      await evil.next();
+      assert.equal((await evil.command('SETUP_TOURNAMENT', {})).type, 'ERROR');
+    } finally {
+      await remote.close(); // beendet auch die Client-Verbindungen
+    }
   });
 
   test('kompletter Ablauf inkl. Finish-Abfrage, UNDO und Reconnect', async () => {
