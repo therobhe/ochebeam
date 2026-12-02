@@ -115,6 +115,10 @@ A pull request is ready to merge when:
 - [ ] older `state.json` files still load
 - [ ] docs are updated where needed
 
+## License
+
+ochecast is licensed under the [MIT License](LICENSE). By submitting a contribution (code, docs or anything else), you agree that it is licensed under the same terms, and you confirm that you have the right to contribute it.
+
 ## Be respectful
 
 Please be kind and constructive in issues, reviews and discussions. Assume good intent, keep feedback about the code rather than the person, and help newcomers find their way.

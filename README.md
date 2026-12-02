@@ -199,3 +199,7 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, 
 | No camera feed in the lounge (or no split screen) | Is the camera or camera app running? Are `cameraStreamUrl` and `playerCameraStreamUrl` right? They must point straight at the MJPEG stream (e.g. `…/video/mjpeg`), not at the app's start page. Browsers silently block HTTPS with a self-signed certificate, so switch the app to HTTP. Test the URL directly in the TV's browser. The lounge retries every 5 seconds, for each camera separately. |
 | Port in use | Enter a different `port` in `config.json`, or run `PORT=4000 npm start`. |
 | Fonts look different | No internet access for Google Fonts. No functional impact. |
+
+## License
+
+ochecast is released under the [MIT License](LICENSE).

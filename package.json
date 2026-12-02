@@ -2,6 +2,7 @@
   "name": "ochecast",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Self-hosted darts tournament app (X01, round robin) with live displays on the local network",
   "type": "module",
   "engines": {
