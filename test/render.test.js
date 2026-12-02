@@ -57,3 +57,52 @@ describe('render.dartLabel', () => {
     }
   });
 });
+
+describe('render.resultsView — Endergebnis', () => {
+  const { resultsView } = sandbox.window.DartsRender;
+  const plain = (value) => JSON.parse(JSON.stringify(value)); // Sandbox-Objekte → normale Objekte
+
+  const standing = (name, s) => ({
+    playerId: name.toLowerCase(),
+    name,
+    played: s.wins + s.draws + s.losses,
+    legDiff: s.legsFor - s.legsAgainst,
+    points: s.wins * 2 + s.draws,
+    average: null,
+    ...s,
+  });
+
+  // Spec 13: C, A, B (A–B 6:4, A–C 5:5, B–C 3:7)
+  const standings = [
+    standing('Cem', { wins: 1, draws: 1, losses: 0, legsFor: 12, legsAgainst: 8 }),
+    standing('Anna', { wins: 1, draws: 1, losses: 0, legsFor: 11, legsAgainst: 9 }),
+    standing('Ben', { wins: 0, draws: 0, losses: 2, legsFor: 7, legsAgainst: 13 }),
+  ];
+
+  test('Champion = standings[0], Tabelle mit Bilanz S-U-N und Legs für:gegen', () => {
+    const view = plain(resultsView({ standings }));
+    assert.equal(view.champion.name, 'Cem');
+    assert.deepEqual(view.rows, [
+      { place: 1, name: 'Cem', played: 2, record: '1-1-0', legs: '12:8', points: 3, first: true },
+      { place: 2, name: 'Anna', played: 2, record: '1-1-0', legs: '11:9', points: 3, first: false },
+      { place: 3, name: 'Ben', played: 2, record: '0-0-2', legs: '7:13', points: 0, first: false },
+    ]);
+  });
+
+  test('Champion-Zeile: Zahlen fett, Einzahl/Mehrzahl richtig', () => {
+    const summary = (s) => plain(resultsView({ standings: [standing('X', s)] }).champion.summary);
+    assert.deepEqual(summary({ wins: 1, draws: 1, losses: 0, legsFor: 0, legsAgainst: 0 }), [
+      ['3', true], [' Punkte aus ', false], ['1', true], [' Sieg und ', false], ['1', true], [' Remis', false],
+    ]);
+    assert.deepEqual(summary({ wins: 2, draws: 0, losses: 1, legsFor: 0, legsAgainst: 0 }), [
+      ['4', true], [' Punkte aus ', false], ['2', true], [' Siegen', false],
+    ]);
+    assert.deepEqual(summary({ wins: 0, draws: 1, losses: 1, legsFor: 0, legsAgainst: 0 }), [
+      ['1', true], [' Punkt aus ', false], ['1', true], [' Remis', false],
+    ]);
+  });
+
+  test('ohne Tabelle kein Champion', () => {
+    assert.deepEqual(plain(resultsView({ standings: [] })), { champion: null, rows: [] });
+  });
+});

@@ -2,6 +2,7 @@
  * Vollbild-Effekte der Anzeigen (/livescore, /lounge).
  *
  *   DartsEffects.show180('Anna')   // 3 s pulsierendes 180-Overlay über allem
+ *   DartsEffects.showResults(true) // Endergebnis (/results) als Vollbild über der Seite
  *
  * Das Overlay wird beim ersten Aufruf erzeugt. Eine weitere 180 während des
  * Effekts startet ihn mit dem neuen Namen von vorn. Die Dauer (3 × 1 s Puls)
@@ -49,5 +50,26 @@
     }, DURATION_MS);
   }
 
-  global.DartsEffects = { show180: show180, DURATION_MS: DURATION_MS };
+  /**
+   * Endergebnis über die ganze Seite legen, solange phase === 'finished': /results als
+   * Vollbild-iframe — Markup und Rendering gibt es so nur einmal, und die Seite darunter
+   * (samt Kamera-Streams) bleibt geladen. /results rendert mit eigener Verbindung aus
+   * dem STATE. Öffnet UNDO die letzte Partie wieder, verschwindet das Overlay.
+   */
+  var resultsFrame = null;
+
+  function showResults(visible) {
+    if (visible && !resultsFrame) {
+      resultsFrame = document.createElement('iframe');
+      resultsFrame.className = 'results-frame';
+      resultsFrame.setAttribute('title', 'Endergebnis');
+      resultsFrame.src = '/results/';
+      document.body.appendChild(resultsFrame);
+    } else if (!visible && resultsFrame) {
+      resultsFrame.parentNode.removeChild(resultsFrame);
+      resultsFrame = null;
+    }
+  }
+
+  global.DartsEffects = { show180: show180, showResults: showResults, DURATION_MS: DURATION_MS };
 })(window);

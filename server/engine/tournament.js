@@ -312,6 +312,17 @@ export function matchAverages(match) {
   };
 }
 
+/**
+ * Turnierphase nach einer Änderung (Erweiterung gegenüber Spec 7): Sind alle Partien
+ * beendet, ist das Turnier 'finished' — öffnet UNDO eine Partie wieder, zurück auf
+ * 'running'. Abgeleitet wie die Tabelle, damit beides nie auseinanderläuft.
+ */
+export function tournamentPhase(phase, matches) {
+  if (phase === 'setup') return 'setup';
+  const allFinished = matches.length > 0 && matches.every((m) => m.status === 'finished');
+  return allFinished ? 'finished' : 'running';
+}
+
 /** Ergebnis eines beendeten Matches: 'A' | 'B' | 'draw', sonst null. */
 export function matchResult(match) {
   if (match.status !== 'finished') return null;

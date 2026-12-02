@@ -56,7 +56,7 @@ function summary(state) {
     }
     lines.push(line);
   }
-  if (state.phase === 'running') {
+  if (state.phase !== 'setup') {
     lines.push(
       'standings: ' +
         state.standings.map((s, i) => `${i + 1}. ${s.name} ${s.points}P (${s.legDiff >= 0 ? '+' : ''}${s.legDiff})`).join('  '),

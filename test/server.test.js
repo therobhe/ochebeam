@@ -207,8 +207,8 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     await restarted.close();
   });
 
-  test('Oberflächen sind erreichbar: /control, /livescore, /lounge, /table', async () => {
-    for (const view of ['control', 'livescore', 'lounge', 'table']) {
+  test('Oberflächen sind erreichbar: /control, /livescore, /lounge, /table, /results', async () => {
+    for (const view of ['control', 'livescore', 'lounge', 'table', 'results']) {
       const res = await fetch(`http://127.0.0.1:${port}/${view}`); // folgt dem Redirect auf /<view>/
       assert.equal(res.status, 200, view);
       assert.match(res.headers.get('content-type'), /text\/html/, view);

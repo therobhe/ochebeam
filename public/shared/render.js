@@ -206,6 +206,49 @@
     });
   }
 
+  /**
+   * Champion-Zeile als Textstücke [text, fett], z. B. „3 Punkte aus 1 Sieg und 1 Remis"
+   * (Zahlen fett). Nach „aus" steht der Dativ: 1 Sieg, 2 Siegen.
+   */
+  function championSummary(row) {
+    var parts = [[String(row.points), true], [row.points === 1 ? ' Punkt' : ' Punkte', false]];
+    var reasons = [];
+    if (row.wins > 0) reasons.push([String(row.wins), row.wins === 1 ? ' Sieg' : ' Siegen']);
+    if (row.draws > 0) reasons.push([String(row.draws), ' Remis']);
+    reasons.forEach(function (reason, i) {
+      parts[parts.length - 1][0] += i === 0 ? ' aus ' : ' und ';
+      parts.push([reason[0], true], [reason[1], false]);
+    });
+    return parts;
+  }
+
+  /**
+   * Endergebnis (/results): Champion = standings[0], Tabelle = alle standings in
+   * Reihenfolge, Platz wie überall geteilt bei Gleichstand (places).
+   * → { champion: { name, summary } | null,
+   *     rows: [{ place, name, played, record: 'S-U-N', legs: 'für:gegen', points, first }] }
+   */
+  function resultsView(state) {
+    var standings = state.standings || [];
+    var placed = places(standings);
+    var rows = standings.map(function (row, i) {
+      return {
+        place: placed[i].place,
+        name: row.name,
+        played: row.played,
+        record: row.wins + '-' + row.draws + '-' + row.losses,
+        legs: row.legsFor + ':' + row.legsAgainst,
+        points: row.points,
+        first: i === 0,
+      };
+    });
+    var top = standings[0];
+    return {
+      champion: top ? { name: top.name, summary: championSummary(top) } : null,
+      rows: rows,
+    };
+  }
+
   /** textContent nur bei Änderung setzen (kein unnötiges Repaint auf TVs). */
   function setText(node, text) {
     var value = text === null || text === undefined ? '' : String(text);
@@ -298,6 +341,7 @@
     places: places,
     formatLegDiff: formatLegDiff,
     renderStandingsRows: renderStandingsRows,
+    resultsView: resultsView,
     renderMatchList: renderMatchList,
     groupByRound: groupByRound,
     setText: setText,

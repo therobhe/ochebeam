@@ -12,6 +12,7 @@ import {
   matchResult,
   legStarter,
   validateConfig,
+  tournamentPhase,
 } from '../server/engine/tournament.js';
 import { EngineError } from '../server/engine/errors.js';
 
@@ -388,5 +389,24 @@ describe('tournament — UNDO (Pflicht)', () => {
   test('UNDO ohne Aufnahmen oder bei pending-Match → EngineError', () => {
     assert.throws(() => undo(liveMatch(config)), EngineError);
     assert.throws(() => undo(createMatch('m1', 'anna', 'ben')), EngineError);
+  });
+});
+
+describe('tournamentPhase — Turnierende', () => {
+  const m = (status) => ({ status });
+
+  test('alle Partien beendet → finished, sonst running', () => {
+    assert.equal(tournamentPhase('running', [m('finished'), m('finished')]), 'finished');
+    assert.equal(tournamentPhase('running', [m('finished'), m('live')]), 'running');
+    assert.equal(tournamentPhase('running', [m('pending')]), 'running');
+  });
+
+  test('UNDO öffnet eine Partie wieder → zurück auf running', () => {
+    assert.equal(tournamentPhase('finished', [m('finished'), m('live')]), 'running');
+  });
+
+  test('Setup bleibt Setup; ohne Partien kein Turnierende', () => {
+    assert.equal(tournamentPhase('setup', []), 'setup');
+    assert.equal(tournamentPhase('running', []), 'running');
   });
 });

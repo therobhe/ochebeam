@@ -29,6 +29,7 @@
   function render(state) {
     R.setText(document.getElementById('tournamentName'), R.tournamentName(state));
     R.setTitle(state, 'Live-Score');
+    window.DartsEffects.showResults(state.phase === 'finished');
 
     var thrower = detect180.check(state);
     if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));

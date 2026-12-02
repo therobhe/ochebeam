@@ -283,6 +283,59 @@ describe('commands — Spielbetrieb', () => {
     assert.equal(s.standings.find((r) => r.playerId === m.playerAId).played, 0);
   });
 
+  /** Spielt eine Partie komplett: Jedes Leg checkt der Anwerfer mit 170 aus. */
+  function playMatch(s, matchId) {
+    s = run(s, ['SET_ACTIVE_MATCH', { matchId }], ['START_MATCH', { matchId }]);
+    while (s.matches.find((m) => m.id === matchId).status !== 'finished') {
+      s = run(s, ['ENTER_VISIT', { matchId, sum: 170 }], ['CONFIRM_CHECKOUT', { matchId, dartsUsed: 3 }]);
+    }
+    return s;
+  }
+
+  function finishedTournament() {
+    let s = run(setupThree(), ['START_TOURNAMENT', {}]);
+    for (const m of s.matches) s = playMatch(s, m.id);
+    return s;
+  }
+
+  test('phase finished, sobald die letzte Partie beendet ist', () => {
+    let s = run(setupThree(), ['START_TOURNAMENT', {}]);
+    const [m1, m2, m3] = s.matches;
+    s = playMatch(playMatch(s, m1.id), m2.id);
+    assert.equal(s.phase, 'running');
+    s = playMatch(s, m3.id);
+    assert.equal(s.phase, 'finished');
+    assert.equal(toClientState(s).phase, 'finished');
+  });
+
+  test('UNDO nach Turnierende öffnet die letzte Partie wieder → phase running', () => {
+    let s = finishedTournament();
+    const last = s.matches[s.matches.length - 1];
+    s = run(s, ['UNDO', { matchId: last.id }]);
+    assert.equal(s.phase, 'running');
+    assert.equal(s.matches.find((m) => m.id === last.id).status, 'live');
+  });
+
+  test('nach Turnierende: Anzeige umschalten erlaubt, Setup weiter gesperrt', () => {
+    const s = finishedTournament();
+    assert.equal(run(s, ['SET_ACTIVE_MATCH', { matchId: s.matches[0].id }]).activeMatchId, s.matches[0].id);
+    rejects(s, 'ADD_PLAYER', { name: 'Dora' });
+    rejects(s, 'START_TOURNAMENT', {});
+    rejects(s, 'START_MATCH', { matchId: s.matches[0].id });
+  });
+
+  test('load: beendetes Turnier bleibt finished; älterer Stand mit allen Partien fertig wird finished', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-state-'));
+    const file = path.join(dir, 'state.json');
+    const s = finishedTournament();
+    saveState(file, s);
+    assert.deepEqual(loadState(file), s);
+
+    saveState(file, { ...s, phase: 'running' }); // gespeichert vor Einführung von 'finished'
+    assert.equal(loadState(file).phase, 'finished');
+    fs.rmSync(dir, { recursive: true });
+  });
+
   test('ungültige Summe → Fehler, State unverändert', () => {
     const { s, m } = startedMatch();
     const snapshot = structuredClone(s);

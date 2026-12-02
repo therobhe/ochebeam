@@ -26,8 +26,9 @@ Der Server läuft auf einem Rechner. TVs, Handys und Laptops sind reine Browser-
 | `/livescore` | Großer Live-Score der aktiven Partie (Rest, Legs, Ø, Checkout) | — |
 | `/lounge` | Kamerabild vollflächig (zwei Kameras: Splitscreen Board/Spieler), Scoreboard-Block, Tabelle als Laufband | — |
 | `/table` | Tabelle und Übersicht aller Spiele als eigene Seite (TV oder Handy) | — |
+| `/results` | **Endergebnis** nach der letzten Partie: Champion und Abschlusstabelle | — |
 
-Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/livescore` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers.
+Alle Anzeigen sind „dumm": Sie rendern nur den empfangenen Spielstand, verbinden sich nach TV-Standby oder WLAN-Aussetzern selbst neu und zeigen bei fehlender Verbindung „Keine Verbindung". Bei einer **180** zeigen `/livescore` und `/lounge` drei Sekunden lang ein pulsierendes Vollbild mit dem Namen des Werfers. Ist die **letzte Partie beendet**, schalten `/livescore` und `/lounge` von selbst auf das Endergebnis um. Wird das Ende per Undo zurückgenommen, kehren sie zur Partie zurück.
 
 ## Schnellstart
 
@@ -46,6 +47,7 @@ Darts-WM Server läuft auf Port 3000 (State: …/state.json)
   Panasonic: <server-ip>:3000/panasonic
   Lounge:    <server-ip>/lounge
   Tabelle:   <server-ip>/table
+  Ergebnis:  <server-ip>/results
 ```
 
 > **Wichtig:** Das Steuerpult auf dem Server-Rechner über **`localhost`** öffnen. Befehle werden aus Sicherheitsgründen nur von dort angenommen (siehe [Konfiguration](#konfiguration)).
@@ -94,6 +96,7 @@ Umgebungsvariablen überschreiben die Datei: `PORT=4000` und `STATE_FILE=/pfad/z
 - Bringt eine Aufnahme den Rest auf 0, erscheint der **Finish-Dialog**: „Wie viele Darts?" mit den Tasten **1–3**. Die Angabe zählt nur für den Average. Unmögliche Werte sind gesperrt (170 geht nur mit 3 Darts).
 - **Undo** (Button oder **⌘Z / Strg+Z** bei leerem Eingabefeld) nimmt immer genau einen Schritt zurück: einen offenen Finish, die letzte Aufnahme oder auch einen Leg-Wechsel bzw. ein Match-Ende. Mehrfach drücken geht zurück bis zum Partiebeginn.
 - Unter der aktiven Partie steht die **Tabelle**.
+- Ist die letzte Partie beendet, steht oben „Turnier beendet" und die Anzeigen zeigen das **Endergebnis**. Undo bleibt möglich und öffnet die letzte Partie wieder.
 
 ## Spielregeln
 
@@ -151,6 +154,7 @@ public/
   livescore/          Live-Score
   lounge/             Kamera + Score + Tabellen-Laufband
   table/              Standalone-Tabelle
+  results/            Endergebnis (Champion + Abschlusstabelle)
   shared/             ws-client.js, render.js, effects.js, styles.css
 scripts/send.js       CLI für npm run cmd
 test/                 Tests für Engine, Befehle, Server und Render-Logik
@@ -180,7 +184,7 @@ Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=disp
 | `CONFIRM_CHECKOUT` | `{ matchId, dartsUsed }` | Turnier |
 | `UNDO` | `{ matchId }` | Turnier |
 
-Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Tabellenzeile enthält `standings[].average` (Turnier-Average, `null` ohne Würfe). Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen.
+Der gesendete Spielstand enthält zusätzlich abgeleitete Werte, damit die Anzeigen nichts selbst rechnen müssen: `match.averageA/B`, `currentLeg.checkoutA/B` und `currentLeg.pendingFinish.minDarts`. Die Leg-Historie `match.legs`, die serverseitig für Undo gebraucht wird, wird nicht mitgeschickt. Jede Tabellenzeile enthält `standings[].average` (Turnier-Average, `null` ohne Würfe). Jede Partie trägt außerdem ihre Spielrunde `match.round` (ab 1); ältere Spielstände ohne dieses Feld bekommen es beim Laden aus der Reihenfolge der Paarungen. `phase` ist `setup`, `running` oder `finished`. `finished` gilt, sobald alle Partien beendet sind; der Server leitet das nach jedem Befehl neu ab, sodass Undo wieder `running` ergibt.
 
 ## Fehlerbehebung
 

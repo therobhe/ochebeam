@@ -13,6 +13,7 @@ import {
   enterVisit,
   confirmCheckout,
   undo,
+  tournamentPhase,
 } from './engine/tournament.js';
 import { compute as computeStandings } from './engine/standings.js';
 import { newId, DEFAULT_CONFIG } from './state.js';
@@ -24,13 +25,16 @@ const MAX_TOURNAMENT_NAME_LENGTH = 40;
 // Helfer
 // ---------------------------------------------------------------------------
 
-function requirePhase(state, phase) {
-  if (state.phase !== phase) {
-    throw new EngineError(
-      phase === 'setup'
-        ? 'Nur im Setup möglich — das Turnier läuft bereits.'
-        : 'Das Turnier wurde noch nicht gestartet.',
-    );
+function requireSetup(state) {
+  if (state.phase !== 'setup') {
+    throw new EngineError('Nur im Setup möglich — das Turnier läuft bereits.');
+  }
+}
+
+/** Turnier gestartet: 'running' oder 'finished' (UNDO muss auch nach dem Ende gehen). */
+function requireStarted(state) {
+  if (state.phase === 'setup') {
+    throw new EngineError('Das Turnier wurde noch nicht gestartet.');
   }
 }
 
@@ -92,7 +96,7 @@ function checkDoubleOut(doubleOut) {
 
 const handlers = {
   SETUP_TOURNAMENT(state, { name, startScore, legsPerMatch }) {
-    requirePhase(state, 'setup');
+    requireSetup(state);
     const config = {
       name: name === undefined ? state.config.name : cleanTournamentName(name),
       startScore: startScore ?? state.config.startScore,
@@ -103,7 +107,7 @@ const handlers = {
   },
 
   ADD_PLAYER(state, { name, doubleOut = false }) {
-    requirePhase(state, 'setup');
+    requireSetup(state);
     state.players.push({
       id: newId('p', state.players.map((p) => p.id)),
       name: cleanName(name, state),
@@ -112,13 +116,13 @@ const handlers = {
   },
 
   REMOVE_PLAYER(state, { playerId }) {
-    requirePhase(state, 'setup');
+    requireSetup(state);
     findPlayer(state, playerId);
     state.players = state.players.filter((p) => p.id !== playerId);
   },
 
   EDIT_PLAYER(state, { playerId, name, doubleOut }) {
-    requirePhase(state, 'setup');
+    requireSetup(state);
     const player = findPlayer(state, playerId);
     if (name === undefined && doubleOut === undefined) {
       throw new EngineError('Nichts zu ändern.');
@@ -128,7 +132,7 @@ const handlers = {
   },
 
   START_TOURNAMENT(state) {
-    requirePhase(state, 'setup');
+    requireSetup(state);
     validateConfig(state.config);
     if (state.players.length < 2) {
       throw new EngineError('Mindestens 2 Spieler nötig.');
@@ -139,30 +143,30 @@ const handlers = {
   },
 
   SET_ACTIVE_MATCH(state, { matchId }) {
-    requirePhase(state, 'running');
+    requireStarted(state);
     if (matchId !== null) matchIndex(state, matchId);
     state.activeMatchId = matchId;
   },
 
   START_MATCH(state, { matchId, firstLegStarterId }) {
-    requirePhase(state, 'running');
+    requireStarted(state);
     updateMatch(state, matchId, (m) => ({
       match: startMatch(m, firstLegStarterId, state.config),
     }));
   },
 
   ENTER_VISIT(state, { matchId, sum }) {
-    requirePhase(state, 'running');
+    requireStarted(state);
     updateMatch(state, matchId, (m) => enterVisit(m, sum, state.players));
   },
 
   CONFIRM_CHECKOUT(state, { matchId, dartsUsed }) {
-    requirePhase(state, 'running');
+    requireStarted(state);
     updateMatch(state, matchId, (m) => confirmCheckout(m, dartsUsed, state.config));
   },
 
   UNDO(state, { matchId }) {
-    requirePhase(state, 'running');
+    requireStarted(state);
     updateMatch(state, matchId, (m) => undo(m));
   },
 };
@@ -191,5 +195,6 @@ export function applyCommand(state, command) {
   // Abgeleitet, nie manuell editiert (Spec 7) — immer neu berechnen, damit auch
   // UNDO eines Match-Endes und Namensänderungen korrekt in der Tabelle landen.
   draft.standings = computeStandings(draft.players, draft.matches);
+  draft.phase = tournamentPhase(draft.phase, draft.matches);
   return draft;
 }

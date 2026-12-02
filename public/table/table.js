@@ -86,7 +86,7 @@
     R.setText($('tournamentName'), R.tournamentName(state));
     R.setTitle(state, 'Tabelle');
 
-    var running = state.phase === 'running';
+    var running = state.phase !== 'setup'; // läuft oder beendet
 
     // Erst nach Turnierstart: vorher gibt es weder Paarungen noch Ergebnisse.
     wait.hidden = running && state.standings.length > 0;

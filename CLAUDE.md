@@ -11,7 +11,7 @@ Selbstgehostete Darts-Turnier-App (X01, jeder gegen jeden) mit Live-Anzeigen auf
 
 ## Regeln
 - Node.js ≥ 20. **Nur `express` + `ws`** als Laufzeit-Abhängigkeiten — keine weiteren Pakete, keine Cloud-/Bezahldienste. Tests mit eingebautem `node:test`.
-- `/control` ist die **einzige** Schreib-Oberfläche. Anzeigen (`/livescore`, `/lounge`, `/table`) sind „dumm": Sie rendern nur den empfangenen STATE und senden nie etwas. Alles Berechnete (Averages, Checkouts, Tabelle) kommt vom Server.
+- `/control` ist die **einzige** Schreib-Oberfläche. Anzeigen (`/livescore`, `/lounge`, `/table`, `/results`) sind „dumm": Sie rendern nur den empfangenen STATE und senden nie etwas. Alles Berechnete (Averages, Checkouts, Tabelle) kommt vom Server.
 - **UNDO** und die **Finish-Dart-Abfrage** sind Pflicht.
 - Nach jeder abgeschlossenen Änderung mit grünem `npm test` committen.
 
@@ -36,17 +36,18 @@ curl localhost:3000/api/state               # aktueller Client-STATE als JSON
 - **Finish-Ablauf:** Rest 0 setzt nur `currentLeg.pendingFinish`; erst `CONFIRM_CHECKOUT {dartsUsed}` schreibt Visit, Legs, Average fort und legt das nächste Leg an bzw. beendet das Match.
 - **UNDO nimmt immer genau einen Schritt zurück:** offenen Finish → letzte Aufnahme → (bei leerem Leg oder beendetem Match) den Finish des vorigen Legs inkl. Leg-Wechsel/Match-Ende. Dafür hält `match.legs` die abgeschlossenen Legs serverseitig.
 
-**Erweiterungen gegenüber dem Datenmodell der Spec (Abschnitt 7):** `match.legs`, `currentLeg.pendingFinish`, `match.round` (Spielrunde aus `roundRobin`), `config.name` (Turniername, Default „Darts WM"), `standings[].average` (Turnier-Average über alle Würfe inkl. laufender Partie, `null` ohne Würfe).
+**Erweiterungen gegenüber dem Datenmodell der Spec (Abschnitt 7):** `match.legs`, `currentLeg.pendingFinish`, `match.round` (Spielrunde aus `roundRobin`), `config.name` (Turniername, Default „Darts WM"), `standings[].average` (Turnier-Average über alle Würfe inkl. laufender Partie, `null` ohne Würfe), `phase: 'finished'` (alle Partien beendet).
+- **Phase ist abgeleitet:** `applyCommand` setzt nach jedem Command `phase = tournamentPhase(...)` (wie `standings`), damit UNDO des letzten Finish auf `'running'` zurückführt. Spiel-Commands prüfen `requireStarted` (running **oder** finished), Setup-Commands `requireSetup`. Frontends unterscheiden `phase === 'setup'` vs. gestartet, nicht `=== 'running'`.
 - `toClientState` (in `state.js`) ergänzt nur für den Broadcast: `match.averageA/B`, `currentLeg.checkoutA/B`, `currentLeg.pendingFinish.minDarts`; `match.legs` wird **nicht** mitgeschickt.
 - **Migration:** `normalize()` in `state.js` ergänzt beim Laden fehlende Felder älterer `state.json` (z. B. `round` aus der Paarungsreihenfolge, Default-Name) und berechnet `standings` neu. Neue persistierte Felder dort mit Fallback versehen, damit laufende Turniere ladbar bleiben.
 
 **Frontends (`public/`):** Vanilla HTML/CSS/JS, **klassische ES2015-Skripte** (keine Module, kein `?.`/`??`, keine neuen APIs) — sie laufen auf älteren TV-Browsern. Gemeinsamer Code hängt an globalen Objekten:
 - `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` mit Auto-Reconnect; blendet `#offline` ein/aus. Watchdog: Der Server sendet alle 15 s `{ type: 'HEARTBEAT' }`; kommt 40 s (`STALE_MS`) nichts an, wird die Verbindung ersetzt (TVs halten nach Standby sonst einen toten Socket auf OPEN). Wer Server-Nachrichten selbst liest (z. B. `scripts/send.js`), muss `HEARTBEAT` ignorieren.
 - `shared/render.js` → `DartsRender`: alle Bindings/Formatierungen, die mehrere Seiten teilen (`sideView`, `places` mit geteilten Plätzen, `renderStandingsRows`, `renderMatchList` nach Runden, `renderCheckout` mit `dartLabel` — Engine-Notation bleibt `D25`, angezeigt wird „Bull"), plus `create180Detector` (erkennt neue 180er durch Vergleich mit dem vorigen STATE).
-- `shared/effects.js` → `DartsEffects.show180`; `shared/styles.css` → Design-Variablen und gemeinsame Komponenten (`.standings`, `.matches`, `.max180`); Seiten setzen nur Größen.
+- `shared/effects.js` → `DartsEffects.show180` und `showResults(visible)`: Bei `phase === 'finished'` legen `/livescore` und `/lounge` `/results` als Vollbild-iframe über die Seite (Markup/Rendering nur einmal, in `public/results/`; `resultsView` in `render.js`); `shared/styles.css` → Design-Variablen und gemeinsame Komponenten (`.standings`, `.matches`, `.max180`); Seiten setzen nur Größen.
 - Gemeinsame Tabellen/Listen erst in `render.js`/`styles.css` ändern, nicht pro Seite duplizieren.
 - **CSS-Kompatibilität:** kein `inset:` (wird von `test/compat.test.js` erzwungen — ältere TV-Browser ignorieren es), in neuem Code Abstände per `margin` statt Flex-`gap`.
-- TV-Seiten sind in Viewport-Einheiten gebaut (overscan-sicher). `/table` passt zusätzlich Schriftgröße und Spaltenzahl per Messung an, damit alles ohne Scrollen passt (`fitFont`/`fitMatches` in `table.js`) — nicht schätzen.
+- TV-Seiten sind in Viewport-Einheiten gebaut (overscan-sicher). `/table` passt zusätzlich Schriftgröße und Spaltenzahl per Messung an, damit alles ohne Scrollen passt (`fitFont`/`fitMatches` in `table.js`) — nicht schätzen. `/results` ebenso: alle Höhen sind `calc(X*var(--rs))`, `fit()` in `results.js` verkleinert `--rs`.
 - `/control` hält nur Eingabe-UI-State; das `awaiting`-Muster leert Eingabefelder erst, wenn der nächste STATE kommt (bei ERROR bleibt die Eingabe stehen).
 
 **Tests:** `render.js` ist ein Browser-Skript und wird in den Tests per `node:vm`-Sandbox (`{ window: {} }`) geladen. `test/server.test.js` startet einen echten Server auf Port 0 mit temporärer `state.json` und spricht per `ws` mit ihm.

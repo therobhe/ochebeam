@@ -69,7 +69,7 @@
 
   function onError(message) {
     awaiting = null; // Eingabe stehen lassen, damit sie korrigiert werden kann
-    if (state && state.phase === 'running' && !$('entryBox').hidden) {
+    if (state && state.phase !== 'setup' && !$('entryBox').hidden) {
       $('entryError').textContent = message;
       if (!$('sumInput').disabled) $('sumInput').select();
     } else {
@@ -78,7 +78,7 @@
   }
 
   function render() {
-    var running = state.phase === 'running';
+    var running = state.phase !== 'setup'; // auch 'finished': UNDO muss möglich bleiben
     R.setText($('tournamentName'), R.tournamentName(state));
     R.setTitle(state, 'Steuerpult');
     $('setupView').hidden = running;
@@ -258,7 +258,11 @@
 
   function renderRunning() {
     var config = state.config;
-    R.setText($('phaseInfo'), config.startScore + ', ' + config.legsPerMatch + ' Legs');
+    R.setText(
+      $('phaseInfo'),
+      config.startScore + ', ' + config.legsPerMatch + ' Legs' +
+        (state.phase === 'finished' ? ' · Turnier beendet' : ''),
+    );
     renderMatchList();
     renderMatch();
     renderStandings();
@@ -423,7 +427,7 @@
   });
 
   document.addEventListener('keydown', function (event) {
-    if (!state || state.phase !== 'running') return;
+    if (!state || state.phase === 'setup') return;
 
     // Finish-Dialog: Tasten 1–3
     if (!$('finishBox').hidden && /^[123]$/.test(event.key)) {

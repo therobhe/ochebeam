@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { matchAverages } from './engine/tournament.js';
+import { matchAverages, tournamentPhase } from './engine/tournament.js';
 import { compute as computeStandings } from './engine/standings.js';
 import { suggest } from './engine/checkout.js';
 
@@ -35,7 +35,7 @@ function normalize(raw) {
   const valid =
     raw &&
     typeof raw === 'object' &&
-    ['setup', 'running'].includes(raw.phase) &&
+    ['setup', 'running', 'finished'].includes(raw.phase) &&
     Array.isArray(raw.players) &&
     Array.isArray(raw.matches);
   if (!valid) throw new Error('state.json hat kein gültiges TournamentState-Format.');
@@ -56,6 +56,8 @@ function normalize(raw) {
   // Tabelle ist abgeleitet (Spec 7) — beim Laden neu berechnen statt der gespeicherten Kopie zu
   // vertrauen; so bekommen auch ältere Spielstände neue Felder wie `average`.
   state.standings = computeStandings(state.players, state.matches);
+  // Ebenso die Phase — ältere Spielstände kennen 'finished' noch nicht.
+  state.phase = tournamentPhase(state.phase, state.matches);
   return state;
 }
 

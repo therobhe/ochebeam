@@ -214,6 +214,7 @@ async function main() {
     console.log(`  Livescore: http://${ip}:${port}/livescore`);
     console.log(`  Lounge:    http://${ip}:${port}/lounge`);
     console.log(`  Tabelle:   http://${ip}:${port}/table`);
+    console.log(`  Ergebnis:  http://${ip}:${port}/results`);
   }
   console.log(`  WebSocket: ws://localhost:${port}/ws?role=control`);
 

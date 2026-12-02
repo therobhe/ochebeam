@@ -195,6 +195,7 @@
   function render(state) {
     R.setText(document.getElementById('sbFoot'), R.tournamentName(state));
     R.setTitle(state, 'Lounge');
+    window.DartsEffects.showResults(state.phase === 'finished');
 
     var thrower = detect180.check(state);
     if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));

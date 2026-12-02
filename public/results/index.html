@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Endergebnis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/styles.css">
+<style>
+/* aus ui-templates/results.html. Alle Höhen sind Vielfache von --rs (Template: 1vh);
+   results.js verkleinert --rs, bis alles ohne Scrollen passt. Abstände per margin statt gap. */
+html,body{height:100%}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+.page{--rs:1vh;height:100%;overflow:hidden;padding:calc(3.5*var(--rs)) 4vw}
+.top{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:calc(2*var(--rs))}
+.top .t{font-weight:700;color:var(--chalk)}
+.top .g{margin-left:1.2vw}
+
+/* Champion = einziger lauter Moment */
+.champ{margin-top:calc(3*var(--rs));background:var(--panel);border:1px solid var(--line);padding:calc(5*var(--rs)) 4vw calc(4*var(--rs));text-align:center}
+.champ .lbl{font-family:"Anton",sans-serif;color:var(--green);font-size:calc(3.4*var(--rs));text-transform:uppercase;letter-spacing:.03em}
+.champ .nm{font-family:"Anton",sans-serif;font-size:calc(12*var(--rs));line-height:.9;text-transform:uppercase;margin-top:var(--rs);white-space:nowrap}/* bind: standings[0].name */
+.champ .rule{width:11vw;height:5px;background:var(--green);margin:calc(2.4*var(--rs)) auto 0}
+.champ .sub{color:var(--dim);font-size:calc(2.8*var(--rs));margin-top:calc(2.2*var(--rs))}
+.champ .sub b{color:var(--chalk);font-weight:700}
+
+/* Abschlusstabelle: ruhig (überschreibt die gemeinsame .standings aus styles.css) */
+.standings{margin-top:calc(3*var(--rs))}
+.standings th{background:var(--head);color:var(--dim);font-weight:500;font-size:calc(2*var(--rs));text-align:left;padding:calc(1.4*var(--rs)) 1.6vw}
+.standings th.r,.standings td.r{text-align:right}
+.standings td{padding:calc(1.6*var(--rs)) 1.6vw;border-top:1px solid var(--line);font-size:calc(2.8*var(--rs));color:var(--chalk)}
+.standings .pl{font-family:"Anton",sans-serif;font-size:calc(3.2*var(--rs));width:4vw}
+.standings .nm{font-family:"Anton",sans-serif;font-size:calc(3.2*var(--rs));text-transform:uppercase}
+.standings .bil,.standings .legs{color:var(--dim);font-weight:500}
+.standings .pts{font-family:"Anton",sans-serif;font-size:calc(3.6*var(--rs));text-align:right}
+.standings tr.first td{background:rgba(25,169,116,.12)}
+.standings tr.first .pl,.standings tr.first .nm,.standings tr.first .pts{color:var(--green)}
+
+/* Ergänzung: vor dem Turnierende */
+.wait{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4vw;font-family:"Anton",sans-serif;font-size:7vh;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="offline" id="offline" hidden>Keine Verbindung — verbinde neu …</div>
+
+<!-- vor dem Turnierende (phase !== 'finished') -->
+<div class="wait" id="wait" hidden>Endergebnis nach der letzten Partie</div>
+
+<!-- erst sichtbar, wenn der STATE phase === 'finished' meldet -->
+<div class="page" id="page" hidden>
+  <div class="top"><span><span class="t" id="tournamentName">Darts WM</span><span class="g">Endergebnis</span></span><span>Gruppenphase, Jeder gegen jeden</span></div><!-- bind: config.name -->
+
+  <!-- Champion = standings[0] -->
+  <div class="champ">
+    <div class="lbl">Champion</div>
+    <div class="nm" id="champName"></div>
+    <div class="rule"></div>
+    <div class="sub" id="champSub"></div><!-- „<b>3</b> Punkte aus <b>1</b> Sieg und <b>1</b> Remis" -->
+  </div>
+
+  <!-- Abschlusstabelle = standings[] (alle Spieler, Reihenfolge wie berechnet) -->
+  <table class="standings">
+    <thead>
+      <tr><th>Platz</th><th>Spieler</th><th class="r">Sp</th><th class="r">S-U-N</th><th class="r">Legs</th><th class="r">Punkte</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<script src="/shared/ws-client.js"></script>
+<script src="/shared/render.js"></script>
+<script src="/results/results.js"></script>
+</body>
+</html>
