@@ -1,6 +1,6 @@
 {
   "port": 3000,
-  "cameraStreamUrl": "http://<board-cam-ip>:8080/video",
-  "playerCameraStreamUrl": "http://<player-cam-ip>:8080/video",
+  "cameraStreamUrl": "http://192.168.178.52:4444/video/mjpeg",
+  "playerCameraStreamUrl": "http://192.168.178.51:4444/video/mjpeg",
   "allowRemoteControl": false
 }
