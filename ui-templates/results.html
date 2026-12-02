@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts WM — Endergebnis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#141210;--panel:#1E1B15;--head:#15120E;--chalk:#ECE4D1;--dim:#9A9078;--red:#E23B4E;--green:#19A974;--line:rgba(236,228,209,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;min-height:100vh;padding:3.5vh 4vw;display:flex;flex-direction:column;gap:3vh}
+.top{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:2vh}
+.top .t{font-weight:700;color:var(--chalk)}
+.top .g{margin-left:1.2vw}
+
+/* Champion = einziger lauter Moment */
+.champ{background:var(--panel);border:1px solid var(--line);padding:5vh 4vw 4vh;text-align:center}
+.champ .lbl{font-family:"Anton",sans-serif;color:var(--green);font-size:3.4vh;text-transform:uppercase;letter-spacing:.03em}
+.champ .nm{font-family:"Anton",sans-serif;font-size:12vh;line-height:.9;text-transform:uppercase;margin-top:1vh}/* bind: standings[0].name */
+.champ .rule{width:11vw;height:5px;background:var(--green);margin:2.4vh auto 0}
+.champ .sub{color:var(--dim);font-size:2.8vh;margin-top:2.2vh}
+.champ .sub b{color:var(--chalk);font-weight:700}
+
+/* Abschlusstabelle: ruhig */
+.standings{width:100%;border-collapse:collapse}
+.standings th{background:var(--head);color:var(--dim);font-weight:500;font-size:2vh;text-align:left;padding:1.4vh 1.6vw}
+.standings th.r,.standings td.r{text-align:right}
+.standings td{padding:1.6vh 1.6vw;border-top:1px solid var(--line);font-size:2.8vh;color:var(--chalk)}
+.standings .pl{font-family:"Anton",sans-serif;font-size:3.2vh;width:4vw}
+.standings .nm{font-family:"Anton",sans-serif;font-size:3.2vh;text-transform:uppercase}
+.standings .bil,.standings .legs{color:var(--dim);font-weight:500}
+.standings .pts{font-family:"Anton",sans-serif;font-size:3.6vh;text-align:right}
+.standings tr.first td{background:rgba(25,169,116,.12)}
+.standings tr.first .pl,.standings tr.first .nm,.standings tr.first .pts{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="top"><span><span class="t">Darts WM</span><span class="g">Endergebnis</span></span><span>Gruppenphase, Jeder gegen jeden</span></div>
+
+<!-- Champion = standings[0] -->
+<div class="champ">
+  <div class="lbl">Champion</div>
+  <div class="nm">Cem</div>
+  <div class="rule"></div>
+  <div class="sub"><b>3</b> Punkte aus <b>1</b> Sieg und <b>1</b> Remis</div>
+</div>
+
+<!-- Abschlusstabelle = standings[] (alle Spieler, Reihenfolge wie berechnet) -->
+<table class="standings">
+  <thead>
+    <tr><th>Platz</th><th>Spieler</th><th class="r">Sp</th><th class="r">S-U-N</th><th class="r">Legs</th><th class="r">Punkte</th></tr>
+  </thead>
+  <tbody>
+    <tr class="first"><td class="pl">1</td><td class="nm">Cem</td><td class="r">2</td><td class="r bil">1-1-0</td><td class="r legs">12:8</td><td class="pts">3</td></tr>
+    <tr><td class="pl">2</td><td class="nm">Anna</td><td class="r">2</td><td class="r bil">1-1-0</td><td class="r legs">11:9</td><td class="pts">3</td></tr>
+    <tr><td class="pl">3</td><td class="nm">Ben</td><td class="r">2</td><td class="r bil">0-0-2</td><td class="r legs">7:13</td><td class="pts">0</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
