@@ -158,6 +158,19 @@ describe('server — WebSocket-Protokoll (Spec 8)', () => {
     }
   });
 
+  test('Server schickt regelmäßig HEARTBEAT (Watchdog der Anzeigen)', async () => {
+    const beating = createServer({ config: {}, stateFile: path.join(dir, 'beat.json'), log: silent, heartbeatMs: 20 });
+    const { port: beatPort } = await beating.listen(0, '127.0.0.1');
+    try {
+      const tv = await connect(beatPort, 'display');
+      assert.equal((await tv.next()).type, 'STATE');
+      assert.deepEqual(await tv.next(), { type: 'HEARTBEAT' });
+      assert.deepEqual(await tv.next(), { type: 'HEARTBEAT' });
+    } finally {
+      await beating.close();
+    }
+  });
+
   test('kompletter Ablauf inkl. Finish-Abfrage, UNDO und Reconnect', async () => {
     const control = await connect(port, 'control');
     await control.next();

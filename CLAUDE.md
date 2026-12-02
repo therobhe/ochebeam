@@ -41,7 +41,7 @@ curl localhost:3000/api/state               # aktueller Client-STATE als JSON
 - **Migration:** `normalize()` in `state.js` ergänzt beim Laden fehlende Felder älterer `state.json` (z. B. `round` aus der Paarungsreihenfolge, Default-Name) und berechnet `standings` neu. Neue persistierte Felder dort mit Fallback versehen, damit laufende Turniere ladbar bleiben.
 
 **Frontends (`public/`):** Vanilla HTML/CSS/JS, **klassische ES2015-Skripte** (keine Module, kein `?.`/`??`, keine neuen APIs) — sie laufen auf älteren TV-Browsern. Gemeinsamer Code hängt an globalen Objekten:
-- `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` mit Auto-Reconnect; blendet `#offline` ein/aus.
+- `shared/ws-client.js` → `DartsWS.connect({ role, onState, onError, onStatus })` mit Auto-Reconnect; blendet `#offline` ein/aus. Watchdog: Der Server sendet alle 15 s `{ type: 'HEARTBEAT' }`; kommt 40 s (`STALE_MS`) nichts an, wird die Verbindung ersetzt (TVs halten nach Standby sonst einen toten Socket auf OPEN). Wer Server-Nachrichten selbst liest (z. B. `scripts/send.js`), muss `HEARTBEAT` ignorieren.
 - `shared/render.js` → `DartsRender`: alle Bindings/Formatierungen, die mehrere Seiten teilen (`sideView`, `places` mit geteilten Plätzen, `renderStandingsRows`, `renderMatchList` nach Runden, `renderCheckout` mit `dartLabel` — Engine-Notation bleibt `D25`, angezeigt wird „Bull"), plus `create180Detector` (erkennt neue 180er durch Vergleich mit dem vorigen STATE).
 - `shared/effects.js` → `DartsEffects.show180`; `shared/styles.css` → Design-Variablen und gemeinsame Komponenten (`.standings`, `.matches`, `.max180`); Seiten setzen nur Größen.
 - Gemeinsame Tabellen/Listen erst in `render.js`/`styles.css` ändern, nicht pro Seite duplizieren.

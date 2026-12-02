@@ -25,7 +25,9 @@ const DEFAULT_SERVER_CONFIG = Object.freeze({
   allowRemoteControl: false,
 });
 
-const HEARTBEAT_MS = 30_000;
+// Ping (tote Verbindungen serverseitig beenden) und HEARTBEAT-Nachricht (Watchdog in
+// ws-client.js: STALE_MS = 40 s, also mehr als zwei Intervalle) im selben Takt.
+const HEARTBEAT_MS = 15_000;
 
 export function loadConfig(file = path.join(ROOT, 'config.json')) {
   if (!fs.existsSync(file)) return { ...DEFAULT_SERVER_CONFIG };
@@ -64,8 +66,9 @@ function isTrustedOrigin(req, allowRemoteControl) {
  * @param {object} options
  * @param {object} options.config     Inhalt von config.json
  * @param {string} options.stateFile  Pfad zu state.json
+ * @param {number} [options.heartbeatMs] Takt für Ping + HEARTBEAT (Tests: kürzer)
  */
-export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = console }) {
+export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = console, heartbeatMs = HEARTBEAT_MS }) {
   let state = loadState(stateFile, log);
 
   const app = express();
@@ -146,7 +149,10 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
     send(ws, { type: 'STATE', state: toClientState(state) });
   });
 
-  // Tote Verbindungen (TV im Standby, WLAN weg) erkennen und aufräumen.
+  // Tote Verbindungen (TV im Standby, WLAN weg) erkennen und aufräumen. Pings sind für
+  // Browser-JS unsichtbar — deshalb zusätzlich HEARTBEAT, an dem die Anzeigen selbst
+  // merken, dass ihre Verbindung noch lebt (Watchdog in ws-client.js).
+  const heartbeatMessage = JSON.stringify({ type: 'HEARTBEAT' });
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.isAlive) {
@@ -155,8 +161,9 @@ export function createServer({ config = DEFAULT_SERVER_CONFIG, stateFile, log = 
       }
       ws.isAlive = false;
       ws.ping();
+      if (ws.readyState === WebSocket.OPEN) ws.send(heartbeatMessage);
     }
-  }, HEARTBEAT_MS);
+  }, heartbeatMs);
   heartbeat.unref();
 
   return {

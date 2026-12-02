@@ -67,6 +67,7 @@ function summary(state) {
 
 ws.on('message', (data) => {
   const message = JSON.parse(data.toString());
+  if (message.type === 'HEARTBEAT') return; // Lebenszeichen für die Anzeigen, keine Antwort
   if (!gotInitialState) {
     gotInitialState = true; // Snapshot beim Connect — jetzt den Command senden
     ws.send(JSON.stringify({ type, payload }));

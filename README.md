@@ -163,7 +163,7 @@ Die Frontends sind Vanilla HTML/CSS/JS als klassische ES2015-Skripte, ohne Modul
 
 Verbindung: `ws://<server>:<port>/ws?role=control` (Steuerpult) bzw. `?role=display` (Anzeigen).
 
-- **Server → Client:** `{ "type": "STATE", "state": … }`, der volle Spielstand, beim Verbinden und nach jeder Änderung. Ein abgelehnter Befehl geht nur an den Absender zurück: `{ "type": "ERROR", "message": "…" }`.
+- **Server → Client:** `{ "type": "STATE", "state": … }`, der volle Spielstand, beim Verbinden und nach jeder Änderung. Ein abgelehnter Befehl geht nur an den Absender zurück: `{ "type": "ERROR", "message": "…" }`. Alle 15 Sekunden kommt außerdem `{ "type": "HEARTBEAT" }`. Bleibt das 40 Sekunden aus, bauen die Seiten die Verbindung selbst neu auf, etwa wenn ein TV aus dem Standby kommt.
 - **Client → Server** (nur `/control`): `{ "type": …, "payload": … }`
 - **Schreibrecht:** nur `role=control` vom Server-Rechner selbst (oder mit `allowRemoteControl: true` von überall). Kommt die Verbindung aus einem Browser, muss die Seite vom Server stammen; eine andere Website im selben Browser kann also keine Befehle schicken.
 
