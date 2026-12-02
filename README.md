@@ -186,6 +186,10 @@ Connection: `ws://<server>:<port>/ws?role=control` (control panel) or `?role=dis
 
 The state that is sent also contains derived values so the displays don't have to calculate anything: `match.averageA/B`, `currentLeg.checkoutA/B` and `currentLeg.pendingFinish.minDarts`. The leg history `match.legs`, which the server needs for undo, is not sent. Every standings row contains `standings[].average` (tournament average, `null` without throws). Every match also carries its round `match.round` (starting at 1); older saves without this field get it on load from the order of the pairings. `phase` is `setup`, `running` or `finished`. `finished` applies as soon as all matches are over; the server re-derives it after every command, so undo gives `running` again.
 
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project rules and how to open a pull request.
+
 ## Troubleshooting
 
 | Problem | Solution |
