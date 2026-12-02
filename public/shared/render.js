@@ -226,7 +226,7 @@
    * Final results (/results): champion = standings[0], table = all standings in
    * order, places shared on a tie as everywhere else (places).
    * → { champion: { name, summary } | null,
-   *     rows: [{ place, name, played, record: 'W-D-L', legs: 'for:against', points, first }] }
+   *     rows: [{ place, name, played, record: 'W-D-L', legs: 'for:against', legDiff: '+4', points, first }] }
    */
   function resultsView(state) {
     var standings = state.standings || [];
@@ -238,6 +238,7 @@
         played: row.played,
         record: row.wins + '-' + row.draws + '-' + row.losses,
         legs: row.legsFor + ':' + row.legsAgainst,
+        legDiff: formatLegDiff(row.legDiff),
         points: row.points,
         first: i === 0,
       };

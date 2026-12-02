@@ -79,13 +79,13 @@ describe('render.resultsView — final results', () => {
     standing('Ben', { wins: 0, draws: 0, losses: 2, legsFor: 7, legsAgainst: 13 }),
   ];
 
-  test('champion = standings[0], table with W-D-L record and legs for:against', () => {
+  test('champion = standings[0], table with W-D-L record, legs for:against and leg difference', () => {
     const view = plain(resultsView({ standings }));
     assert.equal(view.champion.name, 'Cem');
     assert.deepEqual(view.rows, [
-      { place: 1, name: 'Cem', played: 2, record: '1-1-0', legs: '12:8', points: 3, first: true },
-      { place: 2, name: 'Anna', played: 2, record: '1-1-0', legs: '11:9', points: 3, first: false },
-      { place: 3, name: 'Ben', played: 2, record: '0-0-2', legs: '7:13', points: 0, first: false },
+      { place: 1, name: 'Cem', played: 2, record: '1-1-0', legs: '12:8', legDiff: '+4', points: 3, first: true },
+      { place: 2, name: 'Anna', played: 2, record: '1-1-0', legs: '11:9', legDiff: '+2', points: 3, first: false },
+      { place: 3, name: 'Ben', played: 2, record: '0-0-2', legs: '7:13', legDiff: '−6', points: 0, first: false },
     ]);
   });
 

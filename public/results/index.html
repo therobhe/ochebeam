@@ -33,7 +33,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .standings td{padding:calc(1.6*var(--rs)) 1.6vw;border-top:1px solid var(--line);font-size:calc(2.8*var(--rs));color:var(--chalk)}
 .standings .pl{font-family:"Anton",sans-serif;font-size:calc(3.2*var(--rs));width:4vw}
 .standings .nm{font-family:"Anton",sans-serif;font-size:calc(3.2*var(--rs));text-transform:uppercase}
-.standings .rec,.standings .legs{color:var(--dim);font-weight:500}
+.standings .rec,.standings .legs,.standings .diff{color:var(--dim);font-weight:500}
 .standings .pts{font-family:"Anton",sans-serif;font-size:calc(3.6*var(--rs));text-align:right}
 .standings tr.first td{background:rgba(25,169,116,.12)}
 .standings tr.first .pl,.standings tr.first .nm,.standings tr.first .pts{color:var(--green)}
@@ -63,7 +63,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
   <!-- Final table = standings[] (all players, in the computed order) -->
   <table class="standings">
     <thead>
-      <tr><th>Pos</th><th>Player</th><th class="r">P</th><th class="r">W-D-L</th><th class="r">Legs</th><th class="r">Pts</th></tr>
+      <tr><th>Pos</th><th>Player</th><th class="r">P</th><th class="r">W-D-L</th><th class="r">Legs</th><th class="r">Leg Diff</th><th class="r">Pts</th></tr>
     </thead>
     <tbody id="rows"></tbody>
   </table>

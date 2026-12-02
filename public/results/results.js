@@ -68,6 +68,7 @@
       cell(tr, 'r', row.played);
       cell(tr, 'r rec', row.record);
       cell(tr, 'r legs', row.legs);
+      cell(tr, 'r diff', row.legDiff);
       cell(tr, 'pts', row.points);
       tbody.appendChild(tr);
     });
