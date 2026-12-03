@@ -36,3 +36,16 @@ test('no `fetch` in the page scripts — older TV browsers lack it (e.g. Safari 
   }
   assert.deepEqual(hits, [], 'use XMLHttpRequest instead');
 });
+
+test('no external resources (CDNs, Google Fonts) — everything must work offline', () => {
+  const hits = [];
+  for (const file of files(PUBLIC, /\.(css|html)$/)) {
+    fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      // src/href attributes and CSS url(…) that point at another host
+      if (/(src|href)\s*=\s*["']?(https?:)?\/\/|url\(\s*["']?(https?:)?\/\//i.test(line)) {
+        hits.push(`${path.relative(PUBLIC, file)}:${i + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(hits, [], 'serve the file from public/ instead');
+});

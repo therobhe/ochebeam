@@ -79,7 +79,7 @@ Environment variables override the file: `PORT=4000` and `STATE_FILE=/path/to/st
 1. **Server computer:** reserve a fixed LAN IP in your router (or use `<hostname>.local`) so the bookmarks on the TVs stay valid. Then run `npm start`.
 2. **Cameras:** the board cam and, optionally, the player cam must provide an MJPEG stream on the LAN (an IP camera or an IP camera app on a phone); enter the URLs as `cameraStreamUrl` and `playerCameraStreamUrl`. `config.json` is only read at startup: restart the server after changes.
 3. **TVs:** open `http://<server-ip>:3000/livescore` or `/lounge` once, save it as the start page or a bookmark and show it in full-screen or kiosk mode. The pages are built in viewport units and are overscan-safe.
-4. **Internet:** the fonts (Anton, Hanken Grotesk) come from Google Fonts. Everything works without internet, but looks different with system fonts.
+4. **Internet:** not needed. Everything, including the fonts (Anton, Hanken Grotesk, in `public/shared/fonts/`), is served by the server itself.
 
 ## Using the control panel
 
@@ -198,7 +198,6 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, 
 | TV shows "No connection" | Is the server running? Same Wi-Fi? Is the IP right? The page reconnects by itself as soon as the server is reachable. |
 | No camera feed in the lounge (or no split screen) | Is the camera or camera app running? Are `cameraStreamUrl` and `playerCameraStreamUrl` right? They must point straight at the MJPEG stream (e.g. `…/video/mjpeg`), not at the app's start page. Browsers silently block HTTPS with a self-signed certificate, so switch the app to HTTP. Test the URL directly in the TV's browser. The lounge retries every 5 seconds, for each camera separately. |
 | Port in use | Enter a different `port` in `config.json`, or run `PORT=4000 npm start`. |
-| Fonts look different | No internet access for Google Fonts. No functional impact. |
 
 ## License
 
