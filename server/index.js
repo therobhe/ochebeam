@@ -141,6 +141,9 @@ export function createServer({
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+  // ws re-emits the HTTP server's errors (e.g. EADDRINUSE on listen). They already reach
+  // listen() via the server; without a listener here they would crash the process.
+  wss.on('error', () => {});
 
   const send = (ws, message) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));

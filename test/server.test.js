@@ -384,6 +384,22 @@ describe('server — setup page saves the cameras (POST /api/config)', () => {
   });
 });
 
+describe('server — startup', () => {
+  test('port in use → listen() rejects with EADDRINUSE instead of crashing the process', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-port-'));
+    const first = createServer({ config: {}, stateFile: path.join(dir, 'a.json'), log: silent });
+    const { port } = await first.listen(0, '127.0.0.1');
+    const second = createServer({ config: {}, stateFile: path.join(dir, 'b.json'), log: silent });
+    try {
+      await assert.rejects(second.listen(port, '127.0.0.1'), { code: 'EADDRINUSE' });
+    } finally {
+      await second.close();
+      await first.close();
+      fs.rmSync(dir, { recursive: true });
+    }
+  });
+});
+
 describe('server — shutdown', () => {
   let dir;
   before(() => {
