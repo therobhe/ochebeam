@@ -10,7 +10,8 @@ Self-hosted darts tournament app (X01, round robin) with live displays on TVs on
 - `ui-templates/` holds the original layouts (`control.html`, `livescore.html`, `lounge.html`, `results.html`); binding map in spec section 15.
 
 ## Rules
-- Node.js ≥ 20. **Only `express` + `ws`** as runtime dependencies — no other packages, no cloud/paid services. Tests use the built-in `node:test`.
+- Node.js ≥ 20. **Only `express` + `ws`** as runtime dependencies — no other packages, no cloud/paid services. Tests use the built-in `node:test`. The only dev dependency is `@yao-pkg/pkg` for the release binaries.
+- `USER-GUIDE.md` is for non-technical users (download, first start, camera, TVs) and ships in every release zip — keep it free of jargon and update it when the setup page or the first-start flow changes.
 - `/control` is the **only** page that writes game state. The displays (`/livescore`, `/lounge`, `/table`, `/results`) are "dumb": they only render the STATE they receive and never send anything. Everything calculated (averages, checkouts, standings) comes from the server. The setup page `/` only writes the camera URLs (`POST /api/config`).
 - **Offline:** no CDNs or external resources in `public/` (fonts in `shared/fonts/`, QR library in `shared/vendor/`; enforced by `test/compat.test.js`).
 - **UNDO** and the **finish darts prompt** are mandatory.
@@ -24,8 +25,11 @@ node --test test/x01.test.js                # one test file
 node --test --test-name-pattern="Bull"      # filter tests by name
 npm run cmd -- ENTER_VISIT '{"matchId":"m1","sum":140}'   # send one command to the running server (--full = whole STATE)
 curl localhost:3000/api/state               # current client STATE as JSON
+NO_BROWSER=1 npm start                      # don't open the setup page in the browser
+npm run build                               # pkg binaries for all targets → dist/ (Node 24 base, --no-bytecode for cross builds)
+npm run release                             # build + one zip per platform (scripts/release.sh; CI: .github/workflows/release.yml on tag v*)
 ```
-`node --test test/` (a directory as argument) does not work from Node 22 on — use files or `--test-name-pattern`. No build step, no linter.
+`node --test test/` (a directory as argument) does not work from Node 22 on — use files or `--test-name-pattern`. No build step for development (pkg is only for releases), no linter.
 
 ## Architecture
 

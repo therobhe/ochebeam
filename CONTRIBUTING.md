@@ -47,7 +47,7 @@ npm start         # opens the setup page, control at http://localhost:3000/contr
 
 These rules keep the app small, reliable on old TV browsers and easy to run at home. Pull requests that break them won't be merged.
 
-- **No new dependencies.** The only runtime packages are `express` and `ws`; tests use the built-in `node:test`. No build step, no cloud or paid services.
+- **No new dependencies.** The only runtime packages are `express` and `ws`; tests use the built-in `node:test`. The only dev dependency is `@yao-pkg/pkg`, used for the release downloads. No build step for development, no cloud or paid services.
 - **`/control` is the only page that writes.** The displays (`/livescore`, `/lounge`, `/table`, `/results`) only render the `STATE` they receive and never send anything. Everything calculated — averages, checkouts, standings — comes from the server.
 - **The engine stays pure.** Code in `server/engine/` has no I/O and returns new objects instead of mutating its input. Invalid input throws an `EngineError` before anything is changed.
 - **Every command must be undoable.** If you change the game flow, `UNDO` must still revert exactly one step.

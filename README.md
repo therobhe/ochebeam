@@ -196,6 +196,24 @@ Connection: `ws://<server>:<port>/ws?role=control` (control panel) or `?role=dis
 
 The STATE also carries the camera URLs from `config.json` (`cameraStreamUrl`, `playerCameraStreamUrl`), so `/lounge` follows a camera change without a reload. It also contains derived values so the displays don't have to calculate anything: `match.averageA/B`, `currentLeg.checkoutA/B` and `currentLeg.pendingFinish.minDarts`. The leg history `match.legs`, which the server needs for undo, is not sent. Every standings row contains `standings[].average` (tournament average, `null` without throws). Every match also carries its round `match.round` (starting at 1); older saves without this field get it on load from the order of the pairings. `phase` is `setup`, `running` or `finished`. `finished` applies as soon as all matches are over; the server re-derives it after every command, so undo gives `running` again.
 
+## Releases
+
+For people without Node.js there are ready-made downloads: one zip per platform with a single executable (Node.js included, built with [`@yao-pkg/pkg`](https://github.com/yao-pkg/pkg), a dev dependency only), a default `config.json`, the [user guide](USER-GUIDE.md) as `READ ME FIRST.txt` and the license. A double-click starts the server and opens the setup page. In the executable, the code and `public/` sit in a read-only snapshot; `config.json` and `state.json` are read and written next to the executable.
+
+**Publishing:** push a tag `v*` (`git tag v1.0.0 && git push origin v1.0.0`). The workflow `.github/workflows/release.yml` runs the tests, builds all zips on a macOS runner (so the macOS binaries get the ad-hoc signature Apple silicon needs) and attaches them to the GitHub release.
+
+**Building locally:**
+
+```bash
+npm install          # includes the dev dependency @yao-pkg/pkg
+npm run build        # dist/ochecast-{macos-x64,macos-arm64,linux-x64}, dist/ochecast-win-x64.exe
+npm run release      # build + dist/ochecast-v<version>-<platform>.zip (optional: sh scripts/release.sh v1.2.0)
+```
+
+The targets are Node.js 24 (`pkg.targets` in `package.json`): pkg no longer provides prebuilt Node.js 20 base binaries. The build skips V8 bytecode (`--no-bytecode`), because compiling it would have to run a Node.js of the target architecture, which fails for cross builds (arm64 on Intel and the other way round). macOS binaries are only signed when built on a Mac.
+
+**With Node.js but without a terminal:** `start.command` (macOS) and `start.bat` (Windows) run `npm install --omit=dev` on the first start and then `npm start`.
+
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, project rules and how to open a pull request.

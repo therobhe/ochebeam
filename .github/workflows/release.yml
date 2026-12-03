@@ -1,0 +1,37 @@
+# Pushing a tag v* builds the double-click downloads (no Node.js needed) and
+# attaches them to the GitHub release for that tag.
+#   git tag v1.0.0 && git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the release and upload the files
+
+jobs:
+  release:
+    # A macOS runner, so pkg can give the macOS binaries the (ad-hoc) code signature
+    # that Apple silicon requires. The Windows and Linux binaries are built here as well.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Build the binaries and zips
+        run: sh scripts/release.sh "$GITHUB_REF_NAME"
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true
