@@ -2,38 +2,57 @@
  * /lounge — read-only: camera feed(s) + scoreboard block + standings lower third (spec 9.3).
  * Renders nothing but the received STATE; never sends anything.
  * The camera feeds come straight from the IP cameras (cameraStreamUrl = board cam,
- * playerCameraStreamUrl = player cam), not through the server.
+ * playerCameraStreamUrl = player cam), not through the server; the URLs come with the STATE.
  */
 (function () {
   'use strict';
   var R = window.DartsRender;
 
   // --------------------------------------------------------------- Cameras
-  // Board cam (cameraStreamUrl) and player cam (playerCameraStreamUrl).
+  // Board cam (cameraStreamUrl) and player cam (playerCameraStreamUrl), both from the
+  // STATE: a camera saved on the setup page switches over here without a reload.
   // Both live -> split screen, one live -> full screen, none -> "Camera feed" fallback.
   var stage = document.getElementById('stage');
   var CAMERA_RETRY_MS = 5000;
   var CAMERA_POLL_MS = 500;
-  var cameras = [];
+  var SLOT_IDS = ['slotBoard', 'slotPlayer'];
+  var cameras = {}; // slot id -> running camera (or nothing)
 
   function layoutCameras() {
     var liveCount = 0;
-    cameras.forEach(function (camera) {
-      camera.slot.classList.toggle('off', !camera.live);
-      if (camera.live) liveCount++;
+    SLOT_IDS.forEach(function (slotId) {
+      var camera = cameras[slotId];
+      var live = !!(camera && camera.live);
+      document.getElementById(slotId).classList.toggle('off', !live);
+      if (live) liveCount++;
     });
     stage.classList.toggle('split', liveCount === 2);
   }
 
+  // Ignore empty URLs and placeholders from config.json ("http://<phone-ip>:8080/video")
+  function usableUrl(url) {
+    return url && url.indexOf('<') === -1 ? url : '';
+  }
+
+  // Replaces the <img> with a fresh one without src: drops its handlers and closes
+  // the open MJPEG connection.
+  function freshImage(img) {
+    var fresh = img.cloneNode(false);
+    fresh.removeAttribute('src');
+    img.onload = null;
+    img.onerror = null;
+    img.parentNode.replaceChild(fresh, img);
+    return fresh;
+  }
+
   function startCamera(slotId, url) {
-    // Ignore placeholders from config.json ("http://<phone-ip>:8080/video")
-    if (!url || url.indexOf('<') !== -1) return;
     var slot = document.getElementById(slotId);
     var img = slot.querySelector('.cam');
-    var camera = { slot: slot, live: false };
+    var camera = { url: url, live: false, stop: stop };
     var poll = null;
-    cameras.push(camera);
+    var retryTimer = null;
     load();
+    return camera;
 
     function setLive(live) {
       if (camera.live === live) return;
@@ -52,7 +71,7 @@
       img.onerror = function () {
         clearInterval(poll);
         setLive(false);
-        setTimeout(retry, CAMERA_RETRY_MS);
+        retryTimer = setTimeout(retry, CAMERA_RETRY_MS);
       };
       img.src = url;
       poll = setInterval(function () {
@@ -67,31 +86,27 @@
     // cache buster — camera apps often treat query parameters as a settings
     // command and then return "OK" instead of the stream.
     function retry() {
-      var fresh = img.cloneNode(false);
-      fresh.removeAttribute('src');
-      img.onload = null;
-      img.onerror = null;
-      img.parentNode.replaceChild(fresh, img);
-      img = fresh;
+      img = freshImage(img);
       load();
+    }
+
+    function stop() {
+      clearInterval(poll);
+      clearTimeout(retryTimer);
+      img = freshImage(img);
+      camera.live = false;
     }
   }
 
-  // XMLHttpRequest instead of fetch: older TV browsers lack fetch, and a
-  // ReferenceError here would break the whole page (scoreboard, standings).
-  var configRequest = new XMLHttpRequest();
-  configRequest.onload = function () {
-    var config;
-    try {
-      config = JSON.parse(configRequest.responseText);
-    } catch (err) {
-      return; // no camera: score + standings only
-    }
-    startCamera('slotBoard', config.cameraStreamUrl);
-    startCamera('slotPlayer', config.playerCameraStreamUrl);
-  };
-  configRequest.open('GET', '/api/config');
-  configRequest.send();
+  /** Starts, switches or stops the camera of a slot when its URL in the STATE changes. */
+  function setCamera(slotId, rawUrl) {
+    var url = usableUrl(rawUrl);
+    var current = cameras[slotId];
+    if ((current ? current.url : '') === url) return;
+    if (current) current.stop();
+    cameras[slotId] = url ? startCamera(slotId, url) : null;
+    layoutCameras();
+  }
 
   // ------------------------------------------------------------ Scoreboard
   var scoreboard = document.getElementById('scoreboard');
@@ -196,6 +211,8 @@
     R.setText(document.getElementById('sbFoot'), R.tournamentName(state));
     R.setTitle(state, 'Lounge');
     window.DartsEffects.showResults(state.phase === 'finished');
+    setCamera('slotBoard', state.cameraStreamUrl);
+    setCamera('slotPlayer', state.playerCameraStreamUrl);
 
     var thrower = detect180.check(state);
     if (thrower) window.DartsEffects.show180(R.playerName(state, thrower));

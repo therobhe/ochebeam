@@ -12,8 +12,10 @@
  * Output: a compact summary of the new STATE (with --full the complete JSON)
  * or the ERROR message (exit code 1).
  */
+import path from 'node:path';
 import WebSocket from 'ws';
-import { loadConfig } from '../server/index.js';
+import { loadConfig } from '../server/config.js';
+import { dataDir } from '../server/platform.js';
 
 const args = process.argv.slice(2);
 const full = args.includes('--full');
@@ -34,7 +36,7 @@ if (payloadArg) {
   }
 }
 
-const port = Number(process.env.PORT) || loadConfig().port;
+const port = Number(process.env.PORT) || loadConfig(path.join(dataDir(), 'config.json')).port;
 const ws = new WebSocket(`ws://localhost:${port}/ws?role=control`);
 let gotInitialState = false;
 

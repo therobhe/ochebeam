@@ -1,6 +1,0 @@
-{
-  "port": 3000,
-  "cameraStreamUrl": "<ip-camera>:4444/video/mjpeg",
-  "playerCameraStreamUrl": "<ip-player-camera>:4444/video/mjpeg",
-  "allowRemoteControl": false
-}

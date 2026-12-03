@@ -4,10 +4,37 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
+import http from 'node:http';
 import WebSocket from 'ws';
 import { createServer } from '../server/index.js';
 
 const silent = { log() {}, warn() {}, error() {} };
+
+/** This machine as the tests see it: loopback + one LAN address (os.networkInterfaces format). */
+const FAKE_INTERFACES = {
+  lo0: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+  en0: [{ address: '192.168.1.20', family: 'IPv4', internal: false }],
+};
+
+/**
+ * POST /api/config like the setup page (or a foreign page, depending on the headers).
+ * node:http instead of fetch: fetch silently drops a custom Host header.
+ */
+function postConfig(port, body, headers = {}) {
+  const data = typeof body === 'string' ? body : JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: '127.0.0.1', port, path: '/api/config', method: 'POST', headers: { 'Content-Type': 'application/json', ...headers } },
+      (res) => {
+        let text = '';
+        res.on('data', (chunk) => (text += chunk));
+        res.on('end', () => resolve({ status: res.statusCode, json: async () => JSON.parse(text) }));
+      },
+    );
+    req.on('error', reject);
+    req.end(data);
+  });
+}
 
 /** WS client with a message queue. */
 function connect(port, role, options) {
@@ -217,20 +244,49 @@ describe('server — WebSocket protocol (spec 8)', () => {
     }
   });
 
-  test('GET /api/config returns both camera URLs (empty when not set)', async () => {
+  test('GET /api/config returns cameras, LAN address and port for the setup page', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/api/config`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { cameraStreamUrl: '', playerCameraStreamUrl: '' });
+    const body = await res.json();
+    assert.equal(body.cameraStreamUrl, '');
+    assert.equal(body.playerCameraStreamUrl, '');
+    assert.equal(body.allowRemoteControl, false);
+    assert.equal(body.port, port);
+    assert.ok(body.lanAddress === null || /^\d+\.\d+\.\d+\.\d+$/.test(body.lanAddress), body.lanAddress);
 
     const cams = createServer({
       config: { cameraStreamUrl: 'http://board/video', playerCameraStreamUrl: 'http://player/video' },
       stateFile,
       log: silent,
+      interfaces: () => FAKE_INTERFACES,
     });
     const { port: camsPort } = await cams.listen(0, '127.0.0.1');
-    const body = await (await fetch(`http://127.0.0.1:${camsPort}/api/config`)).json();
-    assert.deepEqual(body, { cameraStreamUrl: 'http://board/video', playerCameraStreamUrl: 'http://player/video' });
+    const camsBody = await (await fetch(`http://127.0.0.1:${camsPort}/api/config`)).json();
+    assert.deepEqual(camsBody, {
+      cameraStreamUrl: 'http://board/video',
+      playerCameraStreamUrl: 'http://player/video',
+      allowRemoteControl: false,
+      lanAddress: '192.168.1.20',
+      port: camsPort,
+    });
     await cams.close();
+  });
+
+  test('the STATE carries the camera URLs (for /lounge)', async () => {
+    const display = await connect(port);
+    const { state } = await display.next();
+    assert.equal(state.cameraStreamUrl, '');
+    assert.equal(state.playerCameraStreamUrl, '');
+    display.close();
+  });
+
+  test('GET / serves the setup page', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/html/);
+    const html = await res.text();
+    assert.match(html, /\/shared\/vendor\/qrcode\.js/);
+    assert.match(html, /\/setup\/setup\.js/);
   });
 
   test('GET /api/state returns the client STATE', async () => {
@@ -238,6 +294,93 @@ describe('server — WebSocket protocol (spec 8)', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.phase, srv.getState().phase);
+  });
+});
+
+describe('server — setup page saves the cameras (POST /api/config)', () => {
+  let dir, configFile, srv, port;
+
+  before(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-config-'));
+    configFile = path.join(dir, 'config.json');
+    fs.writeFileSync(configFile, JSON.stringify({ port: 4321, cameraStreamUrl: '', custom: 'kept' }));
+    srv = createServer({
+      config: JSON.parse(fs.readFileSync(configFile, 'utf8')),
+      configFile,
+      stateFile: path.join(dir, 'state.json'),
+      log: silent,
+      interfaces: () => FAKE_INTERFACES,
+    });
+    ({ port } = await srv.listen(0, '127.0.0.1'));
+  });
+
+  after(async () => {
+    await srv.close();
+    fs.rmSync(dir, { recursive: true });
+  });
+
+  test('saves into config.json (other keys stay) and broadcasts the new STATE', async () => {
+    const display = await connect(port);
+    await display.next();
+
+    const res = await postConfig(port, { cameraStreamUrl: '  http://192.168.1.50:8080/video ' });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).cameraStreamUrl, 'http://192.168.1.50:8080/video');
+
+    const pushed = await display.next();
+    assert.equal(pushed.type, 'STATE');
+    assert.equal(pushed.state.cameraStreamUrl, 'http://192.168.1.50:8080/video');
+    assert.equal(pushed.state.playerCameraStreamUrl, '');
+
+    const saved = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    assert.deepEqual(saved, { port: 4321, cameraStreamUrl: 'http://192.168.1.50:8080/video', custom: 'kept' });
+
+    // An empty address removes the camera again.
+    await postConfig(port, { cameraStreamUrl: '' });
+    assert.equal((await display.next()).state.cameraStreamUrl, '');
+    display.close();
+  });
+
+  test('the page opened via the LAN IP of this machine may save', async () => {
+    const host = `192.168.1.20:${port}`;
+    const res = await postConfig(port, { playerCameraStreamUrl: 'http://192.168.1.51:4444/video/mjpeg' }, { origin: `http://${host}`, host });
+    assert.equal(res.status, 200);
+    assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).playerCameraStreamUrl, 'http://192.168.1.51:4444/video/mjpeg');
+  });
+
+  test('invalid input → 400, nothing saved', async () => {
+    const before = fs.readFileSync(configFile, 'utf8');
+    for (const body of [{ cameraStreamUrl: 'javascript:alert(1)' }, { cameraStreamUrl: 'not a url' }, { cameraStreamUrl: 42 }, { port: 80 }, [], 'nope']) {
+      const res = await postConfig(port, body);
+      assert.equal(res.status, 400, JSON.stringify(body));
+      assert.ok((await res.json()).error);
+    }
+    assert.equal(fs.readFileSync(configFile, 'utf8'), before);
+  });
+
+  test('foreign website or DNS rebinding → 403, nothing saved', async () => {
+    const before = fs.readFileSync(configFile, 'utf8');
+    const evilHost = `evil.example:${port}`;
+    for (const headers of [{ origin: 'https://evil.example' }, { origin: `http://${evilHost}`, host: evilHost }]) {
+      const res = await postConfig(port, { cameraStreamUrl: 'http://evil.example/cam' }, headers);
+      assert.equal(res.status, 403, JSON.stringify(headers));
+    }
+    assert.equal(fs.readFileSync(configFile, 'utf8'), before);
+  });
+
+  test('/control opened via the LAN IP of this machine may write (WebSocket)', async () => {
+    const host = `192.168.1.20:${port}`;
+    const control = await connect(port, 'control', { origin: `http://${host}`, headers: { host } });
+    await control.next();
+    assert.equal((await control.command('SETUP_TOURNAMENT', {})).type, 'STATE');
+    control.close();
+
+    // A LAN address that is not this machine's stays a foreign origin.
+    const other = `192.168.1.99:${port}`;
+    const stranger = await connect(port, 'control', { origin: `http://${other}`, headers: { host: other } });
+    await stranger.next();
+    assert.equal((await stranger.command('SETUP_TOURNAMENT', {})).type, 'ERROR');
+    stranger.close();
   });
 });
 

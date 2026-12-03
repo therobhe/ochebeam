@@ -36,14 +36,10 @@ git clone https://github.com/therobhe/ochecast.git
 cd ochecast
 npm install
 npm test          # all tests should pass before you start
-npm start         # http://localhost:3000/control
+npm start         # opens the setup page, control at http://localhost:3000/control
 ```
 
-`config.json` is optional; without it the server uses defaults (port 3000, no cameras). To try the lounge cameras, copy the example and fill in your stream URLs:
-
-```bash
-cp config.example.json config.json
-```
+`config.json` is created on the first start from the defaults (`config.default.json`: port 3000, no cameras). To try the lounge cameras, enter your stream URLs on the setup page (`http://localhost:3000/`), which opens by itself at startup; `NO_BROWSER=1 npm start` skips that.
 
 `config.json` and `state.json` are local files and are ignored by Git — never commit them. For a clean tournament, stop the server and delete `state.json`. `npm run cmd` lets you drive the server without a browser; see [Development](README.md#development) in the README.
 

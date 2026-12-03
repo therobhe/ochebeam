@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ochecast — Setup</title>
+<link rel="stylesheet" href="/shared/fonts/fonts.css">
+<link rel="stylesheet" href="/shared/styles.css">
+<link rel="stylesheet" href="/setup/setup.css">
+</head>
+<body>
+<header>
+  <h1>ochecast <span class="sub">Setup</span></h1>
+  <div class="server">Server address <b id="serverAddress">…</b></div>
+</header>
+
+<div class="notice bad" id="loadError" hidden></div>
+<div class="notice" id="noNetwork" hidden>
+  <b>No network found.</b> Connect this computer to the same Wi-Fi as the TVs and the camera, then close the ochecast window and start it again.
+</div>
+
+<main id="content" hidden>
+  <!-- ============================== 1. Camera ============================== -->
+  <section>
+    <h2><span class="step">1</span>Camera</h2>
+    <p class="lead">A phone with an IP camera app films the board. The picture goes straight to the lounge TV.</p>
+
+    <div class="cams">
+      <div class="cam-card" id="camBoard">
+        <div class="cam-head"><span class="c-name">Board camera</span><span class="saved"></span></div>
+        <label class="lbl" for="camBoardInput">Camera IP address</label>
+        <div class="cam-row">
+          <input class="text cam-input" id="camBoardInput" placeholder="e.g. 192.168.1.23" autocomplete="off" spellcheck="false">
+          <button class="btn ghost test" type="button">Test</button>
+          <button class="btn red save" type="button">Save</button>
+        </div>
+        <div class="hint">The IP is shown on the camera app's screen. Stream address: <code class="stream-url"></code></div>
+        <div class="msg" role="status"></div>
+        <div class="preview" hidden>
+          <img alt="Camera preview">
+          <button class="btn ghost small close-preview" type="button">Close preview</button>
+        </div>
+      </div>
+
+      <button class="add-cam" id="addPlayerCam" type="button" hidden>+ Add a second camera that films the player (optional)</button>
+
+      <div class="cam-card" id="camPlayer" hidden>
+        <div class="cam-head"><span class="c-name">Player camera <span class="opt">optional</span></span><span class="saved"></span></div>
+        <label class="lbl" for="camPlayerInput">Camera IP address</label>
+        <div class="cam-row">
+          <input class="text cam-input" id="camPlayerInput" placeholder="e.g. 192.168.1.24" autocomplete="off" spellcheck="false">
+          <button class="btn ghost test" type="button">Test</button>
+          <button class="btn red save" type="button">Save</button>
+        </div>
+        <div class="hint">With two cameras the lounge shows both side by side. Stream address: <code class="stream-url"></code></div>
+        <div class="msg" role="status"></div>
+        <div class="preview" hidden>
+          <img alt="Camera preview">
+          <button class="btn ghost small close-preview" type="button">Close preview</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 2. Screens ============================= -->
+  <section>
+    <h2><span class="step">2</span>Screens</h2>
+    <p class="lead">Open each page on its TV: scan the QR code with a phone, or type the address into the TV's browser. Save it as a bookmark, then it is one click next time.</p>
+    <div class="views" id="views"></div>
+  </section>
+</main>
+
+<footer>Keep the ochecast window open while you play: closing it stops the server. The addresses stay the same as long as this computer keeps its IP address.</footer>
+
+<script src="/shared/vendor/qrcode.js"></script>
+<script src="/setup/setup.js"></script>
+</body>
+</html>

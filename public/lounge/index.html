@@ -61,11 +61,11 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
 <div class="stage" id="stage">
   <div class="camhint">Camera feed</div><!-- fallback without a camera signal -->
   <div class="slot slot-board off" id="slotBoard">
-    <img class="cam" alt=""><!-- bind: config.json cameraStreamUrl -->
+    <img class="cam" alt=""><!-- bind: cameraStreamUrl (STATE) -->
     <div class="live"><i></i>Board Cam</div>
   </div>
   <div class="slot slot-player off" id="slotPlayer">
-    <img class="cam" alt=""><!-- bind: config.json playerCameraStreamUrl -->
+    <img class="cam" alt=""><!-- bind: playerCameraStreamUrl (STATE) -->
     <div class="live"><i></i>Player Cam</div>
   </div>
 

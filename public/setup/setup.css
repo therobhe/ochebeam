@@ -1,0 +1,78 @@
+/* Setup page — design tokens and fonts from shared/; layout in the style of /control.
+   Spacing via margin instead of flex `gap` (project rule for new code). */
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;min-height:100vh;padding:3vh 4vw 4vh;line-height:1.5}
+
+header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:1.1rem;margin-bottom:1.6rem}
+h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-weight:400;letter-spacing:.01em}
+h1 .sub{color:var(--dim);margin-left:.35em}
+.server{color:var(--dim);font-weight:500}
+.server b{color:var(--chalk);font-weight:700;margin-left:.5em;font-feature-settings:"tnum"}
+
+section{margin-bottom:2.6rem}
+h2{font-family:"Anton",sans-serif;font-weight:400;font-size:1.5rem;text-transform:uppercase;display:flex;align-items:center;margin-bottom:.3rem}
+.step{width:2rem;height:2rem;border-radius:50%;background:var(--red);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem;margin-right:.7rem;flex:none}
+.lead{color:var(--dim);max-width:48rem;margin-bottom:1.1rem}
+
+.notice{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:.8rem 1.1rem;margin-bottom:1.6rem;max-width:60rem}
+.notice.bad{color:var(--red);font-weight:700}
+
+/* Buttons and inputs (same look as /control) */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.6rem;border:0;border-radius:10px;padding:0 1.3rem;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;white-space:nowrap}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--chalk);border:2px solid var(--line)}
+.btn.ghost:hover{border-color:var(--dim)}
+.btn.small{min-height:0;padding:.35rem .8rem;font-size:.9rem;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:wait}
+.btn:focus-visible,.add-cam:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.text{font-family:inherit;font-size:1.1rem;padding:.55rem .8rem;border:2px solid var(--line);border-radius:10px;background:var(--head);color:var(--chalk)}
+.text:focus{outline:none;border-color:var(--red)}
+
+/* ------------------------------------------------------------ cameras */
+.cams{max-width:46rem}
+.cam-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.2rem 1.3rem;margin-bottom:1rem}
+.cam-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:.8rem}
+.c-name{font-family:"Anton",sans-serif;font-size:1.3rem;text-transform:uppercase;margin-right:1rem}
+.c-name .opt{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:.8rem;text-transform:none;color:var(--dim);font-weight:500;margin-left:.4rem}
+.saved{color:var(--dim);font-size:.85rem;word-break:break-all}
+.saved.on{color:var(--green);font-weight:700}
+.lbl{display:block;color:var(--dim);font-weight:700;font-size:.9rem;margin-bottom:.35rem}
+.cam-row{display:flex;flex-wrap:wrap;align-items:stretch}
+.cam-row .text{flex:1;min-width:12rem;margin:0 .6rem .5rem 0}
+.cam-row .btn{margin:0 .6rem .5rem 0}
+.cam-row .btn:last-child{margin-right:0}
+.hint{color:var(--dim);font-size:.88rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;color:var(--chalk);background:var(--head);border-radius:5px;padding:.05rem .35rem;word-break:break-all}
+code.empty{color:var(--dim)}
+.msg{margin-top:.5rem;font-weight:700;font-size:.95rem}
+.msg:empty{display:none}
+.msg.good{color:var(--green)}
+.msg.bad{color:var(--red)}
+.preview{margin-top:.8rem;position:relative;background:var(--head);border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;max-height:26rem}
+.preview img{display:block;width:100%;height:100%;object-fit:contain}
+.preview .close-preview{position:absolute;top:.6rem;right:.6rem;background:rgba(20,18,16,.8)}
+.add-cam{display:block;width:100%;background:transparent;border:2px dashed var(--line);border-radius:12px;color:var(--dim);font-family:inherit;font-size:1rem;font-weight:700;padding:.9rem;cursor:pointer;margin-bottom:1rem;text-align:left}
+.add-cam:hover{color:var(--chalk);border-color:var(--dim)}
+
+/* -------------------------------------------------------------- screens */
+.views{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));grid-gap:1rem}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem;display:flex;flex-direction:column}
+.view.control{border-color:rgba(226,59,78,.55)}
+.v-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.8rem}
+.v-name{font-family:"Anton",sans-serif;font-size:1.35rem;text-transform:uppercase}
+.v-tag{color:var(--dim);font-size:.8rem;font-weight:700;text-align:right;margin-left:.6rem}
+.view.control .v-tag{color:var(--red)}
+.qr{border-radius:8px;overflow:hidden;width:100%;max-width:15rem;align-self:center;margin-bottom:.8rem}
+.qr svg{display:block;width:100%;height:auto}
+.qr-local{aspect-ratio:1/1;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem;color:var(--dim);font-size:.9rem}
+.qr-local b{font-family:"Anton",sans-serif;font-weight:400;font-size:1.4rem;text-transform:uppercase;color:var(--chalk);margin-bottom:.3rem}
+.v-desc{color:var(--dim);font-size:.9rem;margin-bottom:.6rem}
+.url{font-weight:700;font-size:1rem;overflow-wrap:break-word;margin-bottom:.9rem;font-feature-settings:"tnum"}
+.v-actions{display:flex;flex-wrap:wrap;margin-top:auto}
+.v-actions .btn{margin:0 .5rem .4rem 0;flex:1}
+.v-actions .btn:last-child{margin-right:0}
+
+footer{color:var(--dim);font-size:.88rem;border-top:1px solid var(--line);padding-top:1rem;max-width:60rem}
+
+@media (max-width:600px){
+  h1{font-size:1.6rem}
+}
