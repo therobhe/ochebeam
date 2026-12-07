@@ -14,6 +14,22 @@
 <body>
 <header>
   <h1><span id="tournamentName">Darts Championship</span> — Control</h1><!-- bind: config.name -->
+  <!-- Links to the displays (each opens in a new tab); burger menu on small screens (nav.js) -->
+  <nav class="viewnav" aria-label="Displays">
+    <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu" aria-label="Open display menu"><span class="bars" aria-hidden="true"></span></button>
+    <div class="nav-menu" id="navMenu">
+      <div class="nav-head">
+        <span class="nav-title">Displays</span>
+        <button type="button" class="nav-close" id="navClose" aria-label="Close display menu">&times;</button>
+      </div>
+      <ul class="nav-links">
+        <li><a href="/livescore" target="_blank" rel="noopener">Livescore<span class="ext" aria-hidden="true">↗</span></a></li>
+        <li><a href="/lounge" target="_blank" rel="noopener">Lounge<span class="ext" aria-hidden="true">↗</span></a></li>
+        <li><a href="/table" target="_blank" rel="noopener">Table<span class="ext" aria-hidden="true">↗</span></a></li>
+        <li><a href="/results" target="_blank" rel="noopener">Results<span class="ext" aria-hidden="true">↗</span></a></li>
+      </ul>
+    </div>
+  </nav>
   <span class="phase"><span id="phaseInfo">Connecting …</span><span class="conn bad" id="conn">● disconnected</span></span>
 </header>
 
@@ -153,5 +169,6 @@
 <script src="/shared/ws-client.js"></script>
 <script src="/shared/render.js"></script>
 <script src="/control/control.js"></script>
+<script src="/control/nav.js"></script>
 </body>
 </html>

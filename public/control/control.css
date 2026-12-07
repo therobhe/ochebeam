@@ -93,3 +93,59 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 /* Messages from the server (ERROR) and notices */
 .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);max-width:min(90vw,640px);background:var(--red);color:#fff;padding:.75rem 1.2rem;border-radius:10px;font-weight:700;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.5);z-index:20}
 .toast.warn{background:var(--head);color:var(--chalk);border:2px solid var(--red)}
+
+/* ------------------------------------------------------------------
+   Navbar: links to the displays (nav.js). Desktop: inline in the header;
+   small screens: burger button + full-screen menu that fades in from the right.
+   Spacing via margin instead of flex `gap`, no `inset:` (see CLAUDE.md).
+   ------------------------------------------------------------------ */
+.viewnav{margin-left:auto;margin-right:1.4rem}
+.nav-toggle,.nav-head{display:none}
+.nav-links{list-style:none;display:flex;align-items:center}
+.nav-links li + li{margin-left:.5rem}
+.nav-links a{display:inline-block;color:var(--dim);text-decoration:none;font-weight:700;font-size:.95rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .75rem;transition:color .15s ease,border-color .15s ease}
+.nav-links a:hover{color:var(--chalk);border-color:var(--chalk)}
+.nav-links a:focus-visible,.nav-toggle:focus-visible,.nav-close:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.nav-links .ext{margin-left:.35em;font-size:.85em}
+
+@media (max-width:760px){
+  header{flex-wrap:wrap;align-items:center}
+  header h1{flex:1;min-width:0;margin-right:1rem}
+  .viewnav{margin:0}
+  .phase{width:100%;margin-top:.6rem}
+
+  /* burger: three bars (span + ::before/::after) */
+  .nav-toggle{display:flex;align-items:center;justify-content:center;width:2.8rem;height:2.8rem;background:transparent;border:2px solid var(--line);border-radius:10px;cursor:pointer}
+  .nav-toggle .bars,.nav-toggle .bars:before,.nav-toggle .bars:after{display:block;width:1.3rem;height:2px;background:var(--chalk);border-radius:1px}
+  .nav-toggle .bars{position:relative}
+  .nav-toggle .bars:before,.nav-toggle .bars:after{content:"";position:absolute;left:0}
+  .nav-toggle .bars:before{top:-.42rem}
+  .nav-toggle .bars:after{top:.42rem}
+
+  /* full-screen menu; closed = invisible and not focusable (visibility) */
+  .nav-menu{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:30;background:var(--black);padding:3vh 6vw;overflow-y:auto;display:flex;flex-direction:column;
+    visibility:hidden;opacity:0;transform:translateX(100%);
+    transition:opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
+  .viewnav.open .nav-menu{visibility:visible;opacity:1;transform:translateX(0);transition:opacity .3s ease,transform .3s ease,visibility 0s linear 0s}
+  .nav-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:1.1rem;margin-bottom:1.2rem}
+  .nav-title{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;color:var(--chalk)}
+  .nav-close{width:2.8rem;height:2.8rem;background:transparent;border:2px solid var(--line);border-radius:10px;color:var(--chalk);font-size:1.8rem;line-height:1;cursor:pointer;font-family:inherit}
+
+  .nav-links{flex-direction:column;align-items:stretch}
+  .nav-links li + li{margin-left:0;margin-top:.7rem}
+  .nav-links a{display:flex;justify-content:space-between;align-items:center;font-family:"Anton",sans-serif;font-weight:400;font-size:1.8rem;text-transform:uppercase;color:var(--chalk);background:var(--panel);border-radius:12px;padding:.9rem 1.2rem}
+  .nav-links a:hover{border-color:var(--red)}
+  /* the entries follow the panel from the right, slightly staggered */
+  .nav-links li{opacity:0;transform:translateX(2.5rem);transition:opacity .3s ease,transform .3s ease}
+  .viewnav.open .nav-links li{opacity:1;transform:translateX(0)}
+  .viewnav.open .nav-links li:nth-child(1){transition-delay:.08s}
+  .viewnav.open .nav-links li:nth-child(2){transition-delay:.13s}
+  .viewnav.open .nav-links li:nth-child(3){transition-delay:.18s}
+  .viewnav.open .nav-links li:nth-child(4){transition-delay:.23s}
+
+  body.nav-open{overflow:hidden}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .nav-menu,.viewnav.open .nav-menu{transform:none}
+  .nav-links li,.viewnav.open .nav-links li{transform:none;transition-delay:0s}
+}
