@@ -122,8 +122,17 @@
           <button class="btn undo" type="button" id="undoBtn">Undo</button>
         </form>
         <div class="err" id="entryError"></div>
-        <!-- Number pad (keypad.js + control.js): edits #sumInput, Enter submits like OK -->
+        <!-- Number pad (keypad.js + control.js): edits #sumInput, Enter submits like OK.
+             Green shortcut keys (keypad.js QUICK_SCORES): one tap enters and sends the score. -->
         <div class="keypad" id="keypad" role="group" aria-label="Number pad">
+          <button type="button" class="quick" data-key="score:26" aria-label="Enter 26">26</button>
+          <button type="button" class="quick" data-key="score:41" aria-label="Enter 41">41</button>
+          <button type="button" class="quick" data-key="score:46" aria-label="Enter 46">46</button>
+          <button type="button" class="quick" data-key="score:60" aria-label="Enter 60">60</button>
+          <button type="button" class="quick" data-key="score:80" aria-label="Enter 80">80</button>
+          <button type="button" class="quick" data-key="score:81" aria-label="Enter 81">81</button>
+          <button type="button" class="quick" data-key="score:85" aria-label="Enter 85">85</button>
+          <button type="button" class="quick" data-key="score:100" aria-label="Enter 100">100</button>
           <button type="button" data-key="7">7</button>
           <button type="button" data-key="8">8</button>
           <button type="button" data-key="9">9</button>

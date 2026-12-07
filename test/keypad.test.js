@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // public/control/keypad.js is a browser script (attaches itself to window) — load it in a sandbox.
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(new URL('../public/control/keypad.js', import.meta.url), 'utf8'), sandbox);
-const { press, validateVisit } = sandbox.window.DartsKeypad;
+const { press, validateVisit, QUICK_SCORES } = sandbox.window.DartsKeypad;
 
 /** Presses the keys one after another on an empty field; returns the value and whether Enter submitted. */
 function type(keys, start = '') {
@@ -50,6 +50,32 @@ describe('keypad.press', () => {
   test('Enter submits the current value unchanged; unknown keys change nothing', () => {
     assert.deepEqual({ ...press('', 'enter', false) }, { value: '', submit: true });
     assert.deepEqual({ ...press('12', 'x', false) }, { value: '12', submit: false });
+  });
+});
+
+describe('keypad shortcut keys', () => {
+  test('click on 85 → "85" is the input value and is sent as a visit of 85', () => {
+    assert.deepEqual({ ...press('', 'score:85', false) }, { value: '85', submit: true });
+    assert.deepEqual({ ...validateVisit('85') }, { sum: 85, error: '' });
+  });
+
+  test('a shortcut replaces digits typed before (no "1" + "85" = "185")', () => {
+    assert.deepEqual({ ...press('1', 'score:85', false) }, { value: '85', submit: true });
+  });
+
+  test('every shortcut score is a valid visit that is sent right away', () => {
+    for (const score of QUICK_SCORES) {
+      const result = press('', `score:${score}`, false);
+      assert.equal(result.submit, true);
+      assert.equal(validateVisit(result.value).sum, score);
+    }
+  });
+
+  test('index.html has exactly the shortcut keys 26, 41, 46, 60, 80, 81, 85, 100', () => {
+    const html = fs.readFileSync(new URL('../public/control/index.html', import.meta.url), 'utf8');
+    const keys = [...html.matchAll(/data-key="score:(\d+)"/g)].map((m) => Number(m[1]));
+    assert.deepEqual(keys, [26, 41, 46, 60, 80, 81, 85, 100]);
+    assert.deepEqual([...QUICK_SCORES], keys);
   });
 });
 

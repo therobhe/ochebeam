@@ -9,15 +9,20 @@
 
   var MAX_DIGITS = 3; // 0–180
 
+  // Shortcut keys for frequent scores (data-key="score:N" in index.html): one tap = sent.
+  var QUICK_SCORES = [26, 41, 46, 60, 80, 81, 85, 100];
+
   /**
    * @param {string} value     current content of the input field
-   * @param {string} key       '0'–'9', 'back', 'clear' or 'enter'
+   * @param {string} key       '0'–'9', 'back', 'clear', 'enter' or 'score:N' (shortcut key)
    * @param {boolean} replace  true when the whole content is selected (e.g. after an
    *                           error) — the next digit replaces it, like when typing
    * @returns {{ value: string, submit: boolean }}
    */
   function press(value, key, replace) {
     value = String(value || '');
+    var quick = /^score:(\d{1,3})$/.exec(key);
+    if (quick) return { value: String(Number(quick[1])), submit: true }; // replaces what was typed
     if (key === 'enter') return { value: value, submit: true };
     if (key === 'clear') return { value: '', submit: false };
     if (key === 'back') return { value: replace ? '' : value.slice(0, -1), submit: false };
@@ -38,5 +43,10 @@
     return { sum: error ? null : Number(raw), error: error };
   }
 
-  root.DartsKeypad = { press: press, validateVisit: validateVisit, MAX_DIGITS: MAX_DIGITS };
+  root.DartsKeypad = {
+    press: press,
+    validateVisit: validateVisit,
+    MAX_DIGITS: MAX_DIGITS,
+    QUICK_SCORES: QUICK_SCORES,
+  };
 })(window);
