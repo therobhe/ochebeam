@@ -18,7 +18,8 @@ h1{font-family:"Anton",sans-serif;font-size:2rem;text-transform:uppercase;font-w
 .pl{background:var(--black);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .pl .nm{background:var(--head);font-family:"Anton",sans-serif;font-size:1.5rem;text-transform:uppercase;padding:.6rem 1rem;display:flex;align-items:center;gap:.6rem;color:var(--chalk)}
 .pl.active .nm{background:var(--green);color:#06130D}
-.turn{width:.8rem;height:.8rem;border-radius:50%;background:var(--red);flex:none}
+/* red dot = the player who threw first in the current leg (moves only when a new leg starts) */
+.starter{width:.8rem;height:.8rem;border-radius:50%;background:var(--red);flex:none}
 .pl .body{padding:1rem 1.1rem}
 .pl .rest{font-family:"Anton",sans-serif;font-size:4.6rem;line-height:.9;font-feature-settings:"tnum"}
 .pl .mini{color:var(--dim);display:flex;gap:1.2rem;font-weight:500;margin-top:.3rem}

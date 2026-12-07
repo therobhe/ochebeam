@@ -305,7 +305,7 @@
     var root = $(id);
     return {
       root: root,
-      turn: root.querySelector('.turn'),
+      starter: root.querySelector('.starter'),
       name: root.querySelector('.name'),
       rest: root.querySelector('.rest'),
       legs: root.querySelector('.legs'),
@@ -326,7 +326,7 @@
       var view = (views[side] = R.sideView(state, match, side));
       var box = playerBoxes[side];
       box.root.classList.toggle('active', view.atThrow);
-      box.turn.hidden = !view.atThrow;
+      box.starter.hidden = !view.startedLeg; // dot = threw first in this leg; green strip = at the throw
       R.setText(box.name, view.name + (view.doubleOut ? ' · DO' : ''));
       R.setText(box.rest, view.rest !== null ? view.rest : '–');
       R.setText(box.legs, view.legs);
