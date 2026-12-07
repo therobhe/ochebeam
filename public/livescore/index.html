@@ -18,10 +18,10 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 .board{flex:1;display:grid;grid-template-columns:1fr 1px 1fr}
 .divider{background:var(--line)}
 .side{display:flex;flex-direction:column;min-width:0}
-/* Name strip: clearly separates the name from the score; to throw = green + red dot */
+/* Name strip: clearly separates the name from the score; to throw = green, red dot = started the current leg */
 .namestrip{display:flex;align-items:center;gap:1.4vw;padding:2.2vh 3vw;background:var(--head);font-family:"Anton",sans-serif;font-size:5vh;text-transform:uppercase;color:var(--chalk);white-space:nowrap;overflow:hidden}
 .side.active .namestrip{background:var(--green);color:#06130D}
-.turn{width:1.7vh;height:1.7vh;border-radius:50%;background:var(--red);flex:none}
+.starter{width:1.7vh;height:1.7vh;border-radius:50%;background:var(--red);flex:none}
 .score{flex:1;display:flex;align-items:center;justify-content:center;font-family:"Anton",sans-serif;font-size:34vh;line-height:1;font-feature-settings:"tnum"}
 .foot{padding:2vh 3vw 3vh;display:flex;flex-direction:column;gap:1.2vh}
 .meta{display:flex;gap:2.6vw;color:var(--dim);font-size:2.6vh;font-weight:500}
@@ -48,8 +48,8 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
 
 <div class="board" id="board" hidden>
 
-  <div class="side" id="sideA"><!-- active ⇐ currentLeg.turn === playerAId -->
-    <div class="namestrip"><span class="turn" hidden></span><span class="name"></span></div>
+  <div class="side" id="sideA"><!-- active ⇐ currentLeg.turn === playerAId; red dot ⇐ currentLeg.starterId -->
+    <div class="namestrip"><span class="starter" role="img" aria-label="Started this leg" title="Started this leg" hidden></span><span class="name"></span></div>
     <div class="score"></div><!-- bind: currentLeg.remainingA -->
     <div class="foot">
       <div class="meta"><span>Legs <b class="legs"></b></span><span>&#216; <b class="avg"></b></span></div>
@@ -60,7 +60,7 @@ body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",sys
   <div class="divider"></div>
 
   <div class="side right" id="sideB">
-    <div class="namestrip"><span class="turn" hidden></span><span class="name"></span></div>
+    <div class="namestrip"><span class="starter" role="img" aria-label="Started this leg" title="Started this leg" hidden></span><span class="name"></span></div>
     <div class="score"></div><!-- bind: currentLeg.remainingB -->
     <div class="foot">
       <div class="meta"><span>Legs <b class="legs"></b></span><span>&#216; <b class="avg"></b></span></div>
