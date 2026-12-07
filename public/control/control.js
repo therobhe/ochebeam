@@ -347,7 +347,6 @@
     $('entryBox').hidden = status !== 'live';
     $('finishBox').hidden = !pending;
     $('sumInput').disabled = !!pending;
-    $('okBtn').disabled = !!pending;
     var padKeys = $('keypad').querySelectorAll('button');
     for (var k = 0; k < padKeys.length; k++) padKeys[k].disabled = !!pending;
     if (pending) {
@@ -390,7 +389,7 @@
     send('START_MATCH', { matchId: match.id, firstLegStarterId: match.playerBId });
   });
 
-  // Keyboard (Enter / OK) and the number pad's Enter key both end up here.
+  // Keyboard Enter (form submit) and the number pad's Enter / shortcut keys all end up here.
   function submitVisit() {
     if ($('sumInput').disabled) return;
     var check = K.validateVisit($('sumInput').value);

@@ -118,11 +118,11 @@
         <form class="entry" id="entryForm" autocomplete="off">
           <!-- inputmode="none": no on-screen keyboard on phones/tablets — the number pad replaces it; hardware keyboards still type -->
           <input id="sumInput" inputmode="none" placeholder="0–180" aria-label="Enter 3-dart total">
-          <button class="btn ok" type="submit" id="okBtn">OK</button>
           <button class="btn undo" type="button" id="undoBtn">Undo</button>
         </form>
         <div class="err" id="entryError"></div>
-        <!-- Number pad (keypad.js + control.js): edits #sumInput, Enter submits like OK.
+        <!-- Number pad (keypad.js + control.js): edits #sumInput, Enter sends the visit
+             (the Enter key of a keyboard submits the form, which has only this one field).
              Green shortcut keys (keypad.js QUICK_SCORES): one tap enters and sends the score. -->
         <div class="keypad" id="keypad" role="group" aria-label="Number pad">
           <button type="button" class="quick" data-key="score:26" aria-label="Enter 26">26</button>
@@ -147,7 +147,7 @@
           <button type="button" class="enter" data-key="enter">Enter</button>
           <button type="button" class="zero" data-key="0">0</button>
         </div>
-        <div class="keys">Enter = OK · ⌘Z / Ctrl+Z (with an empty field) = Undo · keys 1–3 in the finish prompt</div>
+        <div class="keys">Enter = send ·⌘Z / Ctrl+Z (with an empty field) = Undo · keys 1–3 in the finish prompt</div>
       </div>
 
       <!-- Appears as soon as a visit reaches 0 -> sends CONFIRM_CHECKOUT {dartsUsed} -->
