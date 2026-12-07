@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var R = window.DartsRender;
+  var K = window.DartsKeypad;
   var $ = function (id) { return document.getElementById(id); };
 
   var state = null;
@@ -347,6 +348,8 @@
     $('finishBox').hidden = !pending;
     $('sumInput').disabled = !!pending;
     $('okBtn').disabled = !!pending;
+    var padKeys = $('keypad').querySelectorAll('button');
+    for (var k = 0; k < padKeys.length; k++) padKeys[k].disabled = !!pending;
     if (pending) {
       R.setText($('finishTitle'), 'Finish ' + R.playerName(state, pending.playerId) + ' (' + pending.sum + ')!');
       var dartButtons = $('finishBox').querySelectorAll('button');
@@ -387,26 +390,43 @@
     send('START_MATCH', { matchId: match.id, firstLegStarterId: match.playerBId });
   });
 
-  $('entryForm').addEventListener('submit', function (event) {
-    event.preventDefault();
-    var raw = $('sumInput').value.trim();
-    var error = '';
-    if (raw === '') error = 'Please enter the 3-dart total.';
-    else if (!/^\d+$/.test(raw)) error = 'The visit must be a whole number.';
-    else if (Number(raw) > 180) error = 'The visit must be between 0 and 180.';
-    $('entryError').textContent = error;
-    if (error) {
-      $('sumInput').select(); // typing on replaces the invalid input
+  // Keyboard (Enter / OK) and the number pad's Enter key both end up here.
+  function submitVisit() {
+    if ($('sumInput').disabled) return;
+    var check = K.validateVisit($('sumInput').value);
+    $('entryError').textContent = check.error;
+    if (check.error) {
+      $('sumInput').select(); // typing on (or a pad digit) replaces the invalid input
       return; // invalid → don't send (spec 9.1)
     }
 
-    var sum = Number(raw);
+    var sum = check.sum;
     if (send('ENTER_VISIT', { matchId: activeMatchId(), sum: sum })) {
       awaiting = 'visit';
       if (!POSSIBLE_SUMS[sum]) {
         toast('Note: ' + sum + ' is not possible with 3 darts — entered anyway. Undo if needed.', 'warn');
       }
     }
+  }
+  $('entryForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    submitVisit();
+  });
+
+  // Number pad (phones/tablets): edits the same input field as the keyboard.
+  // On desktops a mousedown would move the focus to the pad button — keep it in the field.
+  $('keypad').addEventListener('mousedown', function (event) {
+    if (event.target.closest('button')) event.preventDefault();
+  });
+  $('keypad').addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    var input = $('sumInput');
+    var allSelected = input.value !== '' &&
+      input.selectionStart === 0 && input.selectionEnd === input.value.length;
+    var result = K.press(input.value, button.getAttribute('data-key'), allSelected);
+    input.value = result.value;
+    if (result.submit) submitVisit();
   });
 
   function undo() {
