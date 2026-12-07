@@ -14,7 +14,7 @@
     var root = document.getElementById(id);
     return {
       root: root,
-      turn: root.querySelector('.turn'),
+      starter: root.querySelector('.starter'),
       name: root.querySelector('.name'),
       score: root.querySelector('.score'),
       legs: root.querySelector('.legs'),
@@ -52,7 +52,7 @@
       var view = R.sideView(state, match, side);
       var el = sides[side];
       el.root.classList.toggle('active', view.atThrow);
-      el.turn.hidden = !view.atThrow;
+      el.starter.hidden = !view.startedLeg; // dot = threw first in this leg; green strip = at the throw
       R.setText(el.name, view.name);
       // After the match there is no remaining score — show the legs won in big type instead.
       R.setText(el.score, view.rest !== null ? view.rest : view.legs);

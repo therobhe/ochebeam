@@ -56,6 +56,8 @@
       average: (isA ? match.averageA : match.averageB) || 0,
       checkout: leg ? (isA ? leg.checkoutA : leg.checkoutB) : null,
       atThrow: !!leg && match.status === 'live' && leg.turn === id,
+      // threw first in the current leg — changes only with the next leg, not with every turn
+      startedLeg: !!leg && match.status === 'live' && leg.starterId === id,
     };
   }
 

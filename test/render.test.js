@@ -109,3 +109,51 @@ describe('render.resultsView — final results', () => {
     assert.deepEqual(plain(resultsView({ standings: [] })), { champion: null, rows: [] });
   });
 });
+
+describe('render.sideView — leg starter dot vs. turn', async () => {
+  const { sideView } = sandbox.window.DartsRender;
+  const { applyCommand } = await import('../server/commands.js');
+  const { createInitialState, toClientState } = await import('../server/state.js');
+
+  // Real engine flow: Anna vs. Ben, 170 start score, 2 legs, Anna throws first in leg 1.
+  let state = createInitialState();
+  const run = (type, payload = {}) => {
+    state = applyCommand(state, { type, payload });
+    return toClientState(state);
+  };
+  run('SETUP_TOURNAMENT', { startScore: 170, legsPerMatch: 2 });
+  run('ADD_PLAYER', { name: 'Anna' });
+  run('ADD_PLAYER', { name: 'Ben' });
+  const m = run('START_TOURNAMENT').matches[0];
+  run('SET_ACTIVE_MATCH', { matchId: m.id });
+  const view = (client) => {
+    const match = client.matches[0];
+    const a = sideView(client, match, 'A');
+    const b = sideView(client, match, 'B');
+    return { atThrow: [a.atThrow, b.atThrow], startedLeg: [a.startedLeg, b.startedLeg] };
+  };
+
+  test('leg 1: the dot stays with the starter while the turn alternates', () => {
+    let client = run('START_MATCH', { matchId: m.id, firstLegStarterId: m.playerAId });
+    assert.deepEqual(view(client), { atThrow: [true, false], startedLeg: [true, false] });
+
+    client = run('ENTER_VISIT', { matchId: m.id, sum: 60 }); // A threw → B's turn
+    assert.deepEqual(view(client), { atThrow: [false, true], startedLeg: [true, false] });
+
+    client = run('ENTER_VISIT', { matchId: m.id, sum: 45 }); // B threw → A's turn
+    assert.deepEqual(view(client), { atThrow: [true, false], startedLeg: [true, false] });
+  });
+
+  test('leg 2: after the finish the dot moves to the other player', () => {
+    run('ENTER_VISIT', { matchId: m.id, sum: 110 }); // A checks out 110
+    const client = run('CONFIRM_CHECKOUT', { matchId: m.id, dartsUsed: 3 });
+    assert.equal(client.matches[0].currentLeg.legIndex, 1);
+    assert.deepEqual(view(client), { atThrow: [false, true], startedLeg: [false, true] });
+  });
+
+  test('UNDO of the finish brings the dot back to the leg-1 starter', () => {
+    const client = run('UNDO', { matchId: m.id });
+    assert.equal(client.matches[0].currentLeg.legIndex, 0);
+    assert.deepEqual(view(client).startedLeg, [true, false]);
+  });
+});

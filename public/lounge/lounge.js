@@ -101,7 +101,7 @@
     var root = document.getElementById(id);
     return {
       root: root,
-      turn: root.querySelector('.turn'),
+      starter: root.querySelector('.starter'),
       name: root.querySelector('.name'),
       co: root.querySelector('.co'),
       legs: root.querySelector('.lg'),
@@ -121,7 +121,7 @@
       var view = R.sideView(state, match, side);
       var row = rows[side];
       row.root.classList.toggle('at', view.atThrow);
-      row.turn.hidden = !view.atThrow;
+      row.starter.hidden = !view.startedLeg; // dot = threw first in this leg; green row = at the throw
       R.setText(row.name, view.name);
       R.renderCheckout(row.co, view.checkout, 'b');
       R.setText(row.legs, view.legs);

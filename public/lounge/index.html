@@ -38,7 +38,7 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
 .sb-row+.sb-row{border-top:1px solid var(--line)}
 .nm{font-family:"Anton",sans-serif;font-size:4.2vh;text-transform:uppercase;padding:1.3vh 1.6vw;display:flex;align-items:center;gap:1vw}
 .sb-row.at .nm{background:var(--green);color:#06130D}
-.turn{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);display:inline-block;flex:none}/* only the row to throw */
+.starter{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--red);display:inline-block;flex:none}/* only the player who started the current leg (moves with the next leg, not every turn) */
 .lg{font-family:"Anton",sans-serif;font-size:4.2vh;display:flex;align-items:center;justify-content:center}
 .rs{font-family:"Anton",sans-serif;font-size:5vh;display:flex;align-items:center;justify-content:center;background:var(--head)}
 /* The checkout box sticks out to the left of the block; hidden when the player has no checkout */
@@ -75,15 +75,15 @@ body{background:#0E0D0B;color:var(--chalk);font-family:"Hanken Grotesk",system-u
   <!-- live score of the active match; hidden without an active match -->
   <div class="scoreboard" id="scoreboard" hidden>
     <div class="sb-head"><span class="bo" id="legInfo"></span><span class="lgl">Legs</span><span class="scl">Left</span></div>
-    <div class="sb-row" id="rowA"><!-- at ⇐ currentLeg.turn === playerAId -->
-      <div class="nm"><span class="turn" hidden></span><span class="name"></span>
+    <div class="sb-row" id="rowA"><!-- at ⇐ currentLeg.turn === playerAId; red dot ⇐ currentLeg.starterId -->
+      <div class="nm"><span class="starter" role="img" aria-label="Started this leg" title="Started this leg" hidden></span><span class="name"></span>
         <span class="co" hidden></span><!-- bind: currentLeg.checkoutA -->
       </div>
       <div class="lg"></div><!-- bind: legsWonA -->
       <div class="rs"></div><!-- bind: currentLeg.remainingA -->
     </div>
     <div class="sb-row" id="rowB">
-      <div class="nm"><span class="turn" hidden></span><span class="name"></span>
+      <div class="nm"><span class="starter" role="img" aria-label="Started this leg" title="Started this leg" hidden></span><span class="name"></span>
         <span class="co" hidden></span><!-- bind: currentLeg.checkoutB -->
       </div>
       <div class="lg"></div><!-- bind: legsWonB -->
