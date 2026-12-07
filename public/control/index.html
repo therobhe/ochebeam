@@ -123,31 +123,33 @@
         <div class="err" id="entryError"></div>
         <!-- Number pad (keypad.js + control.js): edits #sumInput, Enter sends the visit
              (the Enter key of a keyboard submits the form, which has only this one field).
-             Green shortcut keys (keypad.js QUICK_SCORES): one tap enters and sends the score. -->
+             Green shortcut keys (keypad.js QUICK_SCORES), one tap enters and sends the score:
+             the 4 lowest as a column left of the digits, the 4 highest as a column right of them.
+             Markup in row order (= visual and tab order); the grid places them, see control.css. -->
         <div class="keypad" id="keypad" role="group" aria-label="Number pad">
           <button type="button" class="quick" data-key="score:26" aria-label="Enter 26">26</button>
-          <button type="button" class="quick" data-key="score:41" aria-label="Enter 41">41</button>
-          <button type="button" class="quick" data-key="score:46" aria-label="Enter 46">46</button>
-          <button type="button" class="quick" data-key="score:60" aria-label="Enter 60">60</button>
-          <button type="button" class="quick" data-key="score:80" aria-label="Enter 80">80</button>
-          <button type="button" class="quick" data-key="score:81" aria-label="Enter 81">81</button>
-          <button type="button" class="quick" data-key="score:85" aria-label="Enter 85">85</button>
-          <button type="button" class="quick" data-key="score:100" aria-label="Enter 100">100</button>
           <button type="button" data-key="7">7</button>
           <button type="button" data-key="8">8</button>
           <button type="button" data-key="9">9</button>
           <button type="button" class="fn" data-key="back" aria-label="Delete last digit">&#9003;</button>
+          <button type="button" class="quick" data-key="score:80" aria-label="Enter 80">80</button>
+          <button type="button" class="quick" data-key="score:41" aria-label="Enter 41">41</button>
           <button type="button" data-key="4">4</button>
           <button type="button" data-key="5">5</button>
           <button type="button" data-key="6">6</button>
           <button type="button" class="fn" data-key="clear" aria-label="Clear">C</button>
+          <button type="button" class="quick" data-key="score:81" aria-label="Enter 81">81</button>
+          <button type="button" class="quick" data-key="score:46" aria-label="Enter 46">46</button>
           <button type="button" data-key="1">1</button>
           <button type="button" data-key="2">2</button>
           <button type="button" data-key="3">3</button>
           <button type="button" class="enter" data-key="enter">Enter</button>
+          <button type="button" class="quick" data-key="score:85" aria-label="Enter 85">85</button>
+          <button type="button" class="quick" data-key="score:60" aria-label="Enter 60">60</button>
           <button type="button" class="zero" data-key="0">0</button>
+          <button type="button" class="quick" data-key="score:100" aria-label="Enter 100">100</button>
         </div>
-        <div class="keys">Enter = send ·⌘Z / Ctrl+Z (with an empty field) = Undo · keys 1–3 in the finish prompt</div>
+        <div class="keys">Enter = send · ⌘Z / Ctrl+Z (with an empty field) = Undo · keys 1–3 in the finish prompt</div>
       </div>
 
       <!-- Appears as soon as a visit reaches 0 -> sends CONFIRM_CHECKOUT {dartsUsed} -->

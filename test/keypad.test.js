@@ -71,11 +71,25 @@ describe('keypad shortcut keys', () => {
     }
   });
 
-  test('index.html has exactly the shortcut keys 26, 41, 46, 60, 80, 81, 85, 100', () => {
+  test('index.html: lowest 4 as the left column, highest 4 as the right column, both ascending', () => {
     const html = fs.readFileSync(new URL('../public/control/index.html', import.meta.url), 'utf8');
+    // The markup is in row order: each pad row starts and ends with a shortcut key.
     const keys = [...html.matchAll(/data-key="score:(\d+)"/g)].map((m) => Number(m[1]));
-    assert.deepEqual(keys, [26, 41, 46, 60, 80, 81, 85, 100]);
-    assert.deepEqual([...QUICK_SCORES], keys);
+    const left = keys.filter((_, i) => i % 2 === 0);
+    const right = keys.filter((_, i) => i % 2 === 1);
+    assert.deepEqual(left, [26, 41, 46, 60]);
+    assert.deepEqual(right, [80, 81, 85, 100]);
+    assert.deepEqual([...QUICK_SCORES], [...left, ...right]);
+
+    // each row: shortcut key, calculator keys, shortcut key
+    const pad = html.slice(html.indexOf('id="keypad"'), html.indexOf('</div>', html.indexOf('id="keypad"')));
+    const order = [...pad.matchAll(/data-key="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(order, [
+      'score:26', '7', '8', '9', 'back', 'score:80',
+      'score:41', '4', '5', '6', 'clear', 'score:81',
+      'score:46', '1', '2', '3', 'enter', 'score:85',
+      'score:60', '0', 'score:100',
+    ]);
   });
 });
 
