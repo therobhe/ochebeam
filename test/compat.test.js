@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // The displays run on TV browsers, some of them much older than desktop browsers.
 // These checks keep known pitfalls out of public/.
 
-const PUBLIC = new URL('../public/', import.meta.url).pathname;
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 
 function files(dir, pattern) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
