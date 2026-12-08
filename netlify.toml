@@ -1,0 +1,10 @@
+# Netlify: deploys only the static landing page in website/ (the app itself is self-hosted).
+[build]
+  publish = "website"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ochebeam — Self-Hosted Darts Tournament Software with Live TV Scoreboards</title>
+<meta name="description" content="ochebeam is free, open-source darts tournament software for your home network: X01 scoring, round robin, live scoreboards on every TV, camera feeds and automatic standings. No cloud, no account.">
+<link rel="canonical" href="https://ochebeam.netlify.app/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#141210">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/og-image.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ochebeam">
+<meta property="og:title" content="ochebeam — Darts tournaments, live on every TV">
+<meta property="og:description" content="Free, self-hosted darts tournament app: X01 scoring, round robin, live scoreboards and camera feeds on every screen in the house.">
+<meta property="og:url" content="https://ochebeam.netlify.app/">
+<meta property="og:image" content="https://ochebeam.netlify.app/og-image.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ochebeam — Darts tournaments, live on every TV">
+<meta name="twitter:description" content="Free, self-hosted darts tournament app with live TV scoreboards.">
+<meta name="twitter:image" content="https://ochebeam.netlify.app/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "ochebeam",
+      "url": "https://ochebeam.netlify.app/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "ochebeam",
+      "alternateName": "ochebeam darts",
+      "applicationCategory": "SportsApplication",
+      "operatingSystem": "Windows, macOS, Linux (Node.js 20+)",
+      "description": "Self-hosted darts tournament app (X01, round robin) with live scoreboards on TVs on your home network.",
+      "url": "https://ochebeam.netlify.app/",
+      "downloadUrl": "https://github.com/therobhe/ochebeam",
+      "codeRepository": "https://github.com/therobhe/ochebeam",
+      "license": "https://opensource.org/licenses/MIT",
+      "image": "https://ochebeam.netlify.app/og-image.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#141210;--panel:#1E1B15;--head:#15120E;--chalk:#ECE4D1;--dim:#9A9078;
+  --red:#E23B4E;--green:#19A974;--line:rgba(236,228,209,.16);
+  --wrap:1120px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--chalk);font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.display{font-family:"Anton",sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:1;font-weight:400}
+
+/* Header */
+header.site{border-bottom:1px solid var(--line)}
+header.site .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;text-decoration:none;font-family:"Anton",sans-serif;font-size:26px;letter-spacing:.02em}
+.brand img{width:36px;height:36px;margin-right:12px}
+nav a{text-decoration:none;color:var(--dim);font-weight:500;margin-left:28px}
+nav a:hover{color:var(--chalk)}
+
+/* Buttons */
+.btn{display:inline-block;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:8px;border:1px solid var(--line)}
+.btn.primary{background:var(--green);color:#06130D;border-color:var(--green)}
+.btn.primary:hover{background:#1fc087}
+.btn.ghost:hover{border-color:var(--chalk)}
+.btn + .btn{margin-left:12px}
+
+/* Hero */
+.hero{padding:88px 0 72px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+.eyebrow{color:var(--green);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px;margin-bottom:18px}
+.hero h1{font-size:clamp(48px,7vw,92px)}
+.hero h1 .red{color:var(--red)}
+.hero p.lead{color:var(--dim);font-size:20px;max-width:30em;margin:24px 0 34px}
+.hero p.lead strong{color:var(--chalk)}
+.hero-art{margin-left:48px}
+
+/* Mock scoreboard (built from the app's /livescore layout) */
+.tv{background:#0b0a09;border:10px solid #2A2621;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.55);transform:perspective(1400px) rotateY(-9deg);overflow:hidden}
+.tv .top{display:flex;justify-content:space-between;padding:10px 16px;color:var(--dim);font-size:12px;background:var(--black)}
+.tv .top b{color:var(--chalk)}
+.tv .board{display:grid;grid-template-columns:1fr 1px 1fr;background:var(--black)}
+.tv .divider{background:var(--line)}
+.tv .side{display:flex;flex-direction:column}
+.tv .namestrip{display:flex;align-items:center;padding:9px 14px;background:var(--head);font-family:"Anton",sans-serif;text-transform:uppercase;font-size:18px}
+.tv .side.active .namestrip{background:var(--green);color:#06130D}
+.tv .dot{width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px}
+.tv .score{font-family:"Anton",sans-serif;font-size:clamp(64px,9vw,104px);text-align:center;padding:18px 0 6px;line-height:1}
+.tv .meta{padding:0 14px 6px;color:var(--dim);font-size:12px}
+.tv .meta b{color:var(--chalk)}
+.tv .co{padding:0 14px 14px;font-family:"Anton",sans-serif;color:var(--red);font-size:16px;min-height:34px}
+.tv .co span{margin-right:10px}
+.tv .ticker{border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.tv .ticker b{color:var(--green)}
+
+/* Sections */
+section{padding:88px 0;border-top:1px solid var(--line)}
+.section-head{max-width:720px;margin-bottom:48px}
+.section-head h2{font-size:clamp(36px,5vw,56px);margin-bottom:16px}
+.section-head p{color:var(--dim);font-size:19px}
+
+.features{display:grid;grid-template-columns:repeat(3,1fr);margin:-10px}
+.feature{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;margin:10px}
+.feature .num{font-family:"Anton",sans-serif;color:var(--green);font-size:15px;letter-spacing:.1em}
+.feature h3{font-size:21px;margin:10px 0 8px}
+.feature p{color:var(--dim);font-size:16px}
+
+.screens{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.screen{padding:24px 20px;background:var(--panel)}
+.screen + .screen{border-left:1px solid var(--line)}
+.screen code{font-family:"Anton",sans-serif;font-size:22px;color:var(--chalk);letter-spacing:.02em}
+.screen.write code{color:var(--red)}
+.screen p{color:var(--dim);font-size:15px;margin-top:8px}
+
+.start-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.hero .wrap > *,.start-grid > *{min-width:0}
+.steps{counter-reset:step;list-style:none}
+.steps code{color:var(--chalk);font-size:.95em}
+.steps li{counter-increment:step;position:relative;padding-left:64px;margin-bottom:32px}
+.steps li::before{content:counter(step);position:absolute;left:0;top:-4px;font-family:"Anton",sans-serif;font-size:40px;color:var(--red);line-height:1}
+.steps h3{font-size:20px;margin-bottom:4px}
+.steps p{color:var(--dim);font-size:16px}
+pre{background:var(--head);border:1px solid var(--line);border-radius:12px;padding:24px;overflow-x:auto;font-size:14px;line-height:1.7;margin-left:40px}
+pre .c{color:var(--dim)}
+pre .p{color:var(--green)}
+
+.faq details{border-bottom:1px solid var(--line);padding:20px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:19px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;color:var(--green);font-family:"Anton",sans-serif;font-size:22px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--dim);margin-top:10px;max-width:46em}
+
+.cta{text-align:center}
+.cta h2{font-size:clamp(40px,6vw,72px);margin-bottom:20px}
+.cta p{color:var(--dim);margin-bottom:32px}
+
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--dim);font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center}
+footer a{color:var(--chalk)}
+
+@media (max-width:900px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr)}
+  .hero-art{margin:56px 0 0}
+  .tv{transform:none}
+  .features{grid-template-columns:1fr 1fr}
+  .screens{grid-template-columns:1fr 1fr}
+  .screen + .screen{border-left:0;border-top:1px solid var(--line)}
+  .start-grid{grid-template-columns:minmax(0,1fr)}
+  pre{margin:16px 0 0}
+}
+@media (max-width:600px){
+  nav a:not(.gh){display:none}
+  .features,.screens{grid-template-columns:1fr}
+  .hero{padding-top:56px}
+  .eyebrow{font-size:12px;letter-spacing:.1em}
+  .tv .top span{display:none}
+  .btn{display:block;text-align:center}
+  .btn + .btn{margin:12px 0 0}
+  footer .wrap{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="ochebeam home"><img src="/logo.svg" alt="" width="36" height="36">ochebeam</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#screens">Screens</a>
+      <a href="#start">Get started</a>
+      <a class="gh" href="https://github.com/therobhe/ochebeam">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">ochebeam · open-source darts tournament app</p>
+        <h1 class="display">Your darts night,<br>live on <span class="red">every&nbsp;TV.</span></h1>
+        <p class="lead"><strong>ochebeam</strong> runs X01 round-robin darts tournaments on your home network. Enter the scores on one laptop and every TV, phone and tablet in the house shows the live score, checkouts, averages and standings. Instantly. No cloud, no account, free.</p>
+        <a class="btn primary" href="https://github.com/therobhe/ochebeam">Get ochebeam on GitHub</a><a class="btn ghost" href="#start">How it works</a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="tv">
+          <div class="top"><b>Garage Open 2026</b><span>Round 3 · Leg 4 of 5</span></div>
+          <div class="board">
+            <div class="side active">
+              <div class="namestrip"><span class="dot"></span>Sam</div>
+              <div class="score">81</div>
+              <div class="meta">Legs <b>2</b> &nbsp; Avg <b>71.4</b></div>
+              <div class="co"><span>T15</span><span>D18</span></div>
+            </div>
+            <div class="divider"></div>
+            <div class="side">
+              <div class="namestrip">Alex</div>
+              <div class="score">226</div>
+              <div class="meta">Legs <b>1</b> &nbsp; Avg <b>64.9</b></div>
+              <div class="co"></div>
+            </div>
+          </div>
+          <div class="ticker"><b>1</b> Sam 6 pts &nbsp;·&nbsp; <b>2</b> Alex 4 pts &nbsp;·&nbsp; <b>3</b> Jo 2 pts &nbsp;·&nbsp; <b>4</b> Kim 0 pts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display">Feels like the big stage</h2>
+        <p>Everything a proper darts tournament needs, without a scorer's notepad or a subscription.</p>
+      </div>
+      <div class="features">
+        <div class="feature"><span class="num">01</span><h3>X01 scoring engine</h3><p>501, 301 or 170, single- or double-out per player. Busts, finishes and checkouts are handled for you.</p></div>
+        <div class="feature"><span class="num">02</span><h3>Round robin, automatically</h3><p>Add players and ochebeam creates every pairing, split into rounds where everyone plays at most once.</p></div>
+        <div class="feature"><span class="num">03</span><h3>Live on every screen</h3><p>TVs, phones and laptops are plain browser tabs. Every score update arrives instantly over WebSocket.</p></div>
+        <div class="feature"><span class="num">04</span><h3>Checkouts &amp; averages</h3><p>Checkout suggestions as soon as a finish is on, 3-dart averages per match and across the whole tournament.</p></div>
+        <div class="feature"><span class="num">05</span><h3>Camera lounge</h3><p>Stream a board cam and a player cam from any phone and show them split-screen with the score and a standings ticker.</p></div>
+        <div class="feature"><span class="num">06</span><h3>180s &amp; undo</h3><p>A full-screen 180 celebration on the TVs, and an undo that reverts exactly one step, even across legs.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display">One control panel, many displays</h2>
+        <p>Open a URL on any device on your Wi-Fi. The displays just show the score. Only the control panel writes.</p>
+      </div>
+      <div class="screens">
+        <div class="screen write"><code>/control</code><p>Set up the tournament, pick matches, enter visits, undo.</p></div>
+        <div class="screen"><code>/livescore</code><p>Big live score: remaining, legs, average and checkout.</p></div>
+        <div class="screen"><code>/lounge</code><p>Camera feeds plus scoreboard and a standings ticker.</p></div>
+        <div class="screen"><code>/table</code><p>Standings and every match, sized to fit any screen.</p></div>
+        <div class="screen"><code>/results</code><p>The champion and the final table when the last dart lands.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display">Up and running in two minutes</h2>
+        <p>All you need is a computer with Node.js 20 or newer and a few browsers on the same network.</p>
+      </div>
+      <div class="start-grid">
+        <ol class="steps">
+          <li><h3>Install and start</h3><p>Clone the repository, install, and start the server. It prints the addresses for every screen.</p></li>
+          <li><h3>Open the displays</h3><p>Point each TV's browser at <code>/livescore</code>, <code>/lounge</code> or <code>/table</code> and go full screen.</p></li>
+          <li><h3>Throw darts</h3><p>Score from <code>/control</code> on the server computer. Everything else updates itself.</p></li>
+        </ol>
+<pre><span class="c"># requires Node.js ≥ 20</span>
+<span class="p">$</span> git clone https://github.com/therobhe/ochebeam.git
+<span class="p">$</span> cd ochebeam
+<span class="p">$</span> npm install
+<span class="p">$</span> npm start
+
+<span class="c">  Control:   http://localhost:3000/control
+  Livescore: http://&lt;server-ip&gt;:3000/livescore</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="wrap">
+      <div class="section-head"><h2 class="display">Questions</h2></div>
+      <details><summary>What is ochebeam?</summary><p>ochebeam is a free, open-source, self-hosted darts tournament app. It scores X01 matches in a round-robin format and shows live scoreboards, standings and camera feeds on every TV and device on your home network.</p></details>
+      <details><summary>Does ochebeam cost anything or need an account?</summary><p>No. ochebeam is MIT-licensed and runs entirely on your own computer. There is no cloud service, no sign-up and no tracking.</p></details>
+      <details><summary>Which TVs work as displays?</summary><p>Any screen with a web browser: smart TVs, a laptop on HDMI, a Fire TV stick, tablets or phones. The displays are built for older TV browsers, are overscan-safe and reconnect by themselves after standby.</p></details>
+      <details><summary>Can I show a camera feed of the board?</summary><p>Yes. The lounge view shows a board cam and an optional player cam (MJPEG, e.g. from an IP-webcam app on a phone) next to the score and a standings ticker.</p></details>
+      <details><summary>Does it work without internet?</summary><p>Yes. Everything runs on your local network. Only the fonts load from the internet; without it, the pages fall back to system fonts.</p></details>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2 class="display">Game on.</h2>
+      <p>Host your next darts night with ochebeam: free and open source.</p>
+      <a class="btn primary" href="https://github.com/therobhe/ochebeam">Get ochebeam on GitHub</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 ochebeam · MIT License</span>
+    <span><a href="https://github.com/therobhe/ochebeam">github.com/therobhe/ochebeam</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
