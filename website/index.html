@@ -17,11 +17,14 @@
 <meta property="og:title" content="ochebeam — Darts tournaments, live on every TV">
 <meta property="og:description" content="Free, self-hosted darts tournament app: X01 scoring, round robin, live scoreboards and camera feeds on every screen in the house.">
 <meta property="og:url" content="https://ochebeam.netlify.app/">
-<meta property="og:image" content="https://ochebeam.netlify.app/og-image.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://ochebeam.netlify.app/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ochebeam lounge view: board cam with live scoreboard and standings ticker">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ochebeam — Darts tournaments, live on every TV">
 <meta name="twitter:description" content="Free, self-hosted darts tournament app with live TV scoreboards.">
-<meta name="twitter:image" content="https://ochebeam.netlify.app/og-image.png">
+<meta name="twitter:image" content="https://ochebeam.netlify.app/og-image.jpg">
 
 <script type="application/ld+json">
 {
@@ -44,6 +47,12 @@
       "codeRepository": "https://github.com/therobhe/ochebeam",
       "license": "https://opensource.org/licenses/MIT",
       "image": "https://ochebeam.netlify.app/og-image.png",
+      "screenshot": [
+        "https://ochebeam.netlify.app/screens/lounge.jpg",
+        "https://ochebeam.netlify.app/screens/livescore.jpg",
+        "https://ochebeam.netlify.app/screens/control.jpg",
+        "https://ochebeam.netlify.app/screens/table.jpg"
+      ],
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
     }
   ]
@@ -109,6 +118,40 @@ nav a:hover{color:var(--chalk)}
 .tv .co span{margin-right:10px}
 .tv .ticker{border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden}
 .tv .ticker b{color:var(--green)}
+
+/* Slider: real screenshots of a running tournament, framed as the devices they run on */
+.showcase{padding-top:72px}
+.slider{position:relative}
+.slides{position:relative;overflow:hidden}
+.track{display:flex;transition:transform .6s cubic-bezier(.22,.8,.25,1)}
+.slide{flex:0 0 100%;display:flex;flex-direction:column;align-items:center;padding:8px 0 0}
+.device{width:100%;max-width:960px;margin:0 auto}
+.device img{width:100%;height:auto;aspect-ratio:16/9;display:block}
+.tvset .bezel{background:#0a0908;border:2px solid #2a2621;border-radius:12px;padding:1.2%;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03) inset}
+.tvset .bezel img{border-radius:3px}
+.tvset .stand{width:22%;height:26px;margin:0 auto;background:linear-gradient(#24211c,#141210);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%)}
+.tvset .foot{width:34%;height:8px;margin:0 auto;border-radius:0 0 8px 8px;background:#24211c}
+.laptop{max-width:880px;padding:0 5%}
+.laptop .lid{background:#0a0908;border:2px solid #2a2621;border-radius:16px 16px 0 0;padding:2.2% 2.2% 1.6%;box-shadow:0 40px 90px rgba(0,0,0,.6)}
+.laptop .lid img{border-radius:2px}
+.laptop .base{height:18px;margin:0 -6%;background:linear-gradient(#3a352e,#1b1814);border-radius:0 0 18px 18px;position:relative}
+.laptop .base::after{content:"";position:absolute;left:42%;right:42%;top:0;height:6px;background:#141210;border-radius:0 0 8px 8px}
+.caption{text-align:center;max-width:640px;margin:32px auto 0}
+.caption .where{font-family:"Anton",sans-serif;color:var(--green);letter-spacing:.06em;font-size:18px}
+.caption .where.write{color:var(--red)}
+.caption h3{font-size:24px;margin:6px 0 6px}
+.caption p{color:var(--dim);font-size:17px}
+.slider-nav{display:flex;align-items:center;justify-content:center;margin-top:28px}
+.arrow{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--chalk);font-size:22px;cursor:pointer;line-height:1}
+.arrow:hover{border-color:var(--chalk)}
+.dots{display:flex;margin:0 20px}
+.dot-btn{width:44px;height:6px;border:0;border-radius:3px;margin:0 5px;background:var(--line);cursor:pointer;position:relative;overflow:hidden;padding:0}
+.dot-btn[aria-current="true"]{background:rgba(236,228,209,.3)}
+.dot-btn[aria-current="true"]::after{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--green);transform-origin:left;animation:fill var(--dur,6s) linear forwards}
+.slider.paused .dot-btn[aria-current="true"]::after{animation-play-state:paused}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.track{transition:none}.dot-btn[aria-current="true"]::after{animation:none}}
+@media (max-width:600px){.tvset .stand{height:14px}.laptop .base{height:10px}.caption h3{font-size:20px}.dot-btn{width:28px}}
 
 /* Sections */
 section{padding:88px 0;border-top:1px solid var(--line)}
@@ -184,6 +227,7 @@ footer a{color:var(--chalk)}
   <div class="wrap">
     <a class="brand" href="/" aria-label="ochebeam home"><img src="/logo.svg" alt="" width="36" height="36">ochebeam</a>
     <nav>
+      <a href="#live">In action</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#start">Get started</a>
@@ -203,27 +247,63 @@ footer a{color:var(--chalk)}
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="tv">
-          <div class="top"><b>Garage Open 2026</b><span>Round 3 · Leg 4 of 5</span></div>
+          <div class="top"><b>Garage Open 2026</b><span>501 · Leg 2 of 3</span></div>
           <div class="board">
             <div class="side active">
               <div class="namestrip"><span class="dot"></span>Sam</div>
-              <div class="score">81</div>
-              <div class="meta">Legs <b>2</b> &nbsp; Avg <b>71.4</b></div>
-              <div class="co"><span>T15</span><span>D18</span></div>
+              <div class="score">40</div>
+              <div class="meta">Legs <b>1</b> &nbsp; Ø <b>106.9</b></div>
+              <div class="co"><span>D20</span></div>
             </div>
             <div class="divider"></div>
             <div class="side">
               <div class="namestrip">Alex</div>
-              <div class="score">226</div>
-              <div class="meta">Legs <b>1</b> &nbsp; Avg <b>64.9</b></div>
+              <div class="score">230</div>
+              <div class="meta">Legs <b>0</b> &nbsp; Ø <b>69.4</b></div>
               <div class="co"></div>
             </div>
           </div>
-          <div class="ticker"><b>1</b> Sam 6 pts &nbsp;·&nbsp; <b>2</b> Alex 4 pts &nbsp;·&nbsp; <b>3</b> Jo 2 pts &nbsp;·&nbsp; <b>4</b> Kim 0 pts</div>
+          <div class="ticker"><b>1</b> Alex 4 pts &nbsp;·&nbsp; <b>1</b> Sam 4 pts &nbsp;·&nbsp; <b>3</b> Jo 0 pts &nbsp;·&nbsp; <b>3</b> Kim 0 pts</div>
         </div>
       </div>
     </div>
   </div>
+
+  <section class="showcase" id="live">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display">Tournament night, live</h2>
+        <p>Real screens from a running ochebeam tournament: leg 2, Sam needs 40 and the whole room can see it.</p>
+      </div>
+      <div class="slider" aria-roledescription="carousel" aria-label="ochebeam screens">
+        <div class="slides">
+          <div class="track">
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="1 of 4: /lounge">
+            <div class="device tvset"><div class="bezel"><img src="/screens/lounge.jpg" width="1600" height="900" alt="Lounge view on a TV: board cam showing three darts in the treble 20, scoreboard Sam 40 versus Alex 230, standings ticker" loading="eager"></div><div class="stand"></div><div class="foot"></div></div>
+            <div class="caption"><span class="where">/lounge</span><h3>The living-room TV</h3><p>Board cam full screen, the live score in the corner and the standings running along the bottom.</p></div>
+          </div>
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="2 of 4: /livescore">
+            <div class="device tvset"><div class="bezel"><img src="/screens/livescore.jpg" width="1600" height="900" alt="Livescore view: Sam on 40 with checkout D20, Alex on 230, leg 2 of 3" loading="lazy"></div><div class="stand"></div><div class="foot"></div></div>
+            <div class="caption"><span class="where">/livescore</span><h3>The scoreboard by the oche</h3><p>Big enough to read from the throw line: remaining score, legs, averages and the checkout, D20.</p></div>
+          </div>
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="3 of 4: /control">
+            <div class="device laptop"><div class="lid"><img src="/screens/control.jpg" width="1600" height="900" alt="Control panel: match list by round, live match Sam versus Alex, number pad with quick-score keys, standings" loading="lazy"></div><div class="base"></div></div>
+            <div class="caption"><span class="where write">/control</span><h3>The scorer's laptop</h3><p>Pick the match, type the 3-dart total, hit Enter. Undo is one keystroke away.</p></div>
+          </div>
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="4 of 4: /table">
+            <div class="device tvset"><div class="bezel"><img src="/screens/table.jpg" width="1600" height="900" alt="Table view: standings with averages and leg difference, matches grouped by round with one live match" loading="lazy"></div><div class="stand"></div><div class="foot"></div></div>
+            <div class="caption"><span class="where">/table</span><h3>The standings on a second screen</h3><p>Every table and every result, fitted to any screen without scrolling.</p></div>
+          </div>
+          </div>
+        </div>
+        <div class="slider-nav">
+          <button class="arrow prev" type="button" aria-label="Previous screen">&#8249;</button>
+          <div class="dots"></div>
+          <button class="arrow next" type="button" aria-label="Next screen">&#8250;</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
@@ -309,5 +389,72 @@ footer a{color:var(--chalk)}
   </div>
 </footer>
 
+<script>
+(function () {
+  var slider = document.querySelector('.slider');
+  var track = slider.querySelector('.track');
+  var slides = slider.querySelectorAll('.slide');
+  var dotsBox = slider.querySelector('.dots');
+  var DURATION = 6000;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var index = 0, timer = null, paused = false, dots = [];
+
+  slider.style.setProperty('--dur', DURATION / 1000 + 's');
+  for (var i = 0; i < slides.length; i++) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dot-btn';
+    b.setAttribute('aria-label', 'Show screen ' + (i + 1));
+    b.addEventListener('click', go.bind(null, i));
+    dotsBox.appendChild(b);
+    dots.push(b);
+  }
+
+  function go(i) {
+    index = (i + slides.length) % slides.length;
+    track.style.transform = 'translateX(' + (-100 * index) + '%)';
+    for (var j = 0; j < slides.length; j++) {
+      slides[j].setAttribute('aria-hidden', j === index ? 'false' : 'true');
+      // restart the progress bar animation
+      dots[j].removeAttribute('aria-current');
+    }
+    void dots[index].offsetWidth;
+    dots[index].setAttribute('aria-current', 'true');
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!paused && !reduced) timer = setTimeout(function () { go(index + 1); }, DURATION);
+  }
+  function setPaused(p) {
+    paused = p;
+    slider.classList.toggle('paused', p);
+    if (p) clearTimeout(timer); else schedule();
+  }
+
+  slider.querySelector('.prev').addEventListener('click', function () { go(index - 1); });
+  slider.querySelector('.next').addEventListener('click', function () { go(index + 1); });
+  slider.addEventListener('mouseenter', function () { setPaused(true); });
+  slider.addEventListener('mouseleave', function () { setPaused(false); });
+  slider.addEventListener('focusin', function () { setPaused(true); });
+  slider.addEventListener('focusout', function () { setPaused(false); });
+  slider.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') go(index - 1);
+    if (e.key === 'ArrowRight') go(index + 1);
+  });
+  document.addEventListener('visibilitychange', function () { setPaused(document.hidden); });
+
+  var startX = null;
+  track.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
+  track.addEventListener('touchend', function (e) {
+    if (startX === null) return;
+    var dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+    startX = null;
+  });
+
+  go(0);
+})();
+</script>
 </body>
 </html>
