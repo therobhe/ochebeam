@@ -1,6 +1,6 @@
-# Contributing to ochecast
+# Contributing to ochebeam
 
-Thanks for your interest in improving ochecast! Bug reports, ideas, documentation fixes and code are all welcome. This guide explains how to get set up, which rules the project follows, and how to get a change merged.
+Thanks for your interest in improving ochebeam! Bug reports, ideas, documentation fixes and code are all welcome. This guide explains how to get set up, which rules the project follows, and how to get a change merged.
 
 ## Ways to contribute
 
@@ -9,11 +9,11 @@ Thanks for your interest in improving ochecast! Bug reports, ideas, documentatio
 - **Improve the docs** — typos, unclear steps, missing troubleshooting tips.
 - **Submit code** — fix an issue or implement an agreed-upon feature.
 
-For anything bigger than a small fix, please [open an issue](https://github.com/therobhe/ochecast/issues) first and describe what you'd like to change. That way we can agree on the approach before you spend time on it, and the change is far more likely to be merged.
+For anything bigger than a small fix, please [open an issue](https://github.com/therobhe/ochebeam/issues) first and describe what you'd like to change. That way we can agree on the approach before you spend time on it, and the change is far more likely to be merged.
 
 ## Reporting bugs
 
-Search the [existing issues](https://github.com/therobhe/ochecast/issues) first. If it's new, open an issue and include:
+Search the [existing issues](https://github.com/therobhe/ochebeam/issues) first. If it's new, open an issue and include:
 
 - what you did, what you expected and what happened instead,
 - the page involved (`/control`, `/livescore`, `/lounge`, `/table`, `/results`),
@@ -25,15 +25,15 @@ Please remove private details such as IP addresses or camera URLs from logs and 
 
 ## Reporting security issues
 
-**Do not open a public issue for security vulnerabilities.** Report them privately via GitHub's [private vulnerability reporting](https://github.com/therobhe/ochecast/security/advisories/new) instead. Please include steps to reproduce and the impact you see. You'll get a response as soon as possible.
+**Do not open a public issue for security vulnerabilities.** Report them privately via GitHub's [private vulnerability reporting](https://github.com/therobhe/ochebeam/security/advisories/new) instead. Please include steps to reproduce and the impact you see. You'll get a response as soon as possible.
 
 ## Development setup
 
 Requirements: **Node.js ≥ 20** and Git.
 
 ```bash
-git clone https://github.com/therobhe/ochecast.git
-cd ochecast
+git clone https://github.com/therobhe/ochebeam.git
+cd ochebeam
 npm install
 npm test          # all tests should pass before you start
 npm start         # http://localhost:3000/control
@@ -117,7 +117,7 @@ A pull request is ready to merge when:
 
 ## License
 
-ochecast is licensed under the [MIT License](LICENSE). By submitting a contribution (code, docs or anything else), you agree that it is licensed under the same terms, and you confirm that you have the right to contribute it.
+ochebeam is licensed under the [MIT License](LICENSE). By submitting a contribution (code, docs or anything else), you agree that it is licensed under the same terms, and you confirm that you have the right to contribute it.
 
 ## Be respectful
 

@@ -1,5 +1,5 @@
 /**
- * ochecast server: Express (HTTP/static files) + ws (WebSocket, spec 8).
+ * ochebeam server: Express (HTTP/static files) + ws (WebSocket, spec 8).
  * Single source of truth: holds the state, processes commands from /control,
  * persists state.json and broadcasts the full STATE after every change.
  */
@@ -224,7 +224,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`ochecast server running on port ${port} (state: ${stateFile})`);
+  console.log(`ochebeam server running on port ${port} (state: ${stateFile})`);
   console.log(`  Control:   http://localhost:${port}/control`);
   for (const ip of lanAddresses()) {
     console.log(`  Livescore: http://${ip}:${port}/livescore`);

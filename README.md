@@ -1,4 +1,4 @@
-# ochecast
+# ochebeam
 
 A self-hosted web app for running a darts tournament on your home network: **X01, round robin**, with a scoring engine, standings and live displays on several TVs.
 
@@ -42,7 +42,7 @@ npm start
 On startup the server prints all addresses, including the LAN IP for the TVs:
 
 ```
-ochecast server running on port 3000 (state: …/state.json)
+ochebeam server running on port 3000 (state: …/state.json)
   Control:   http://localhost:3000/control
   Livescore: http://<server-ip>:3000/livescore
   Lounge:    http://<server-ip>:3000/lounge
@@ -202,4 +202,4 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, 
 
 ## License
 
-ochecast is released under the [MIT License](LICENSE).
+ochebeam is released under the [MIT License](LICENSE).

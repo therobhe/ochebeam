@@ -139,11 +139,11 @@ describe('commands — setup', () => {
   });
 
   test('SETUP_TOURNAMENT sets the tournament name (default "Darts Championship")', () => {
-    let s = run(createInitialState(), ['SETUP_TOURNAMENT', { name: '  Ochecast   Cup 2026 ' }]);
-    assert.deepEqual(s.config, { name: 'Ochecast Cup 2026', startScore: 501, legsPerMatch: 10 });
+    let s = run(createInitialState(), ['SETUP_TOURNAMENT', { name: '  Ochebeam   Cup 2026 ' }]);
+    assert.deepEqual(s.config, { name: 'Ochebeam Cup 2026', startScore: 501, legsPerMatch: 10 });
 
     s = run(s, ['SETUP_TOURNAMENT', { legsPerMatch: 4 }]); // other fields leave the name alone
-    assert.equal(s.config.name, 'Ochecast Cup 2026');
+    assert.equal(s.config.name, 'Ochebeam Cup 2026');
 
     assert.equal(run(s, ['SETUP_TOURNAMENT', { name: '   ' }]).config.name, 'Darts Championship'); // empty → default
     rejects(s, 'SETUP_TOURNAMENT', { name: 'x'.repeat(41) });
